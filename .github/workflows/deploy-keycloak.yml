@@ -45,7 +45,7 @@ jobs:
           mkdir -p ~/.ssh
           printf "%s\n" "$OCI_SSH_KEY" > ~/.ssh/id_key
           chmod 600 ~/.ssh/id_key
-          ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
           ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" "mkdir -p ~/keycloak"
           scp -i ~/.ssh/id_key compose.keycloak.prod.yaml "$OCI_USERNAME@$OCI_HOST:~/keycloak/compose.yaml"
@@ -143,24 +143,19 @@ jobs:
           # Clean up unused images only (never touches volumes!)
           sudo docker image prune -f
 
-          # 8. Wait for Keycloak health check & print status
+          # 8. Wait for Keycloak health check & print sanitized status (no container logs on public repo)
           echo "Waiting for Keycloak health check..."
           for i in $(seq 1 45); do
             if curl -fsS http://127.0.0.1:9000/health/ready | grep -q '"UP"'; then
               echo "Keycloak is UP and healthy!"
-              sudo docker compose --env-file /run/keycloak.env ps
+              sudo docker compose --env-file /run/keycloak.env ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}"
               sudo docker exec keycloak java -version 2>&1 || true
-              if [ "$TARGET_SERVICE" = "all" ]; then
-                sudo docker logs --tail 25 keycloak
-              else
-                sudo docker compose --env-file /run/keycloak.env logs --tail 25 "$TARGET_SERVICE"
-              fi
+              sudo docker exec keycloak-cloudflared cloudflared --version 2>&1 || true
               exit 0
             fi
             sleep 2
           done
 
-          echo "Keycloak failed health check within 90s. Container logs:"
-          sudo docker logs --tail 100 keycloak
+          echo "Keycloak failed health check within 90s. SSH into the VM and inspect 'docker logs keycloak' to diagnose."
           exit 1
           EOF

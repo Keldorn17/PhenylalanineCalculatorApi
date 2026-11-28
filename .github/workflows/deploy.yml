@@ -128,7 +128,7 @@ jobs:
           mkdir -p ~/.ssh
           printf "%s\n" "$OCI_SSH_KEY" > ~/.ssh/id_key
           chmod 600 ~/.ssh/id_key
-          ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
           printf "IMAGE_TAG=%s\nOCI_SECRET_BUNDLE_OCID=%s\nTUNNEL_TOKEN=%s\n" \
             "$IMAGE_TAG" "$OCI_SECRET_BUNDLE_OCID" "$TUNNEL_TOKEN" > .env.prod
@@ -181,19 +181,14 @@ jobs:
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"UP"'; then
               echo "API is UP and healthy!"
-              sudo docker compose -f compose.prod.yaml ps
-              if [ "$TARGET_SERVICE" = "all" ]; then
-                sudo docker compose -f compose.prod.yaml logs --tail 25 api
-                sudo docker compose -f compose.prod.yaml logs --tail 25 cloudflared
-              else
-                sudo docker compose -f compose.prod.yaml logs --tail 25 "$TARGET_SERVICE"
-              fi
+              sudo docker compose -f compose.prod.yaml ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}"
+              sudo docker exec phenylalanine-api java -version 2>&1 || true
+              sudo docker exec cloudflared cloudflared --version 2>&1 || true
               exit 0
             fi
             sleep 2
           done
 
-          echo "API failed health check within 60s. Container logs:"
-          sudo docker logs --tail 100 phenylalanine-api
+          echo "API failed health check within 60s. SSH into the VM and inspect 'docker logs phenylalanine-api' to diagnose."
           exit 1
           EOF
