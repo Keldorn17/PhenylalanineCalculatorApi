@@ -1,0 +1,166 @@
+name: Deploy Keycloak to OCI
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_service:
+        description: 'Which container(s) to pull and restart (postgres data volume is always preserved)'
+        required: true
+        default: 'keycloak'
+        type: choice
+        options:
+          - keycloak
+          - cloudflared
+          - postgres
+          - all
+      keycloak_tag:
+        description: 'Keycloak container image tag (e.g. 26.8.2-3)'
+        required: true
+        default: '26.8.2-3'
+        type: string
+      force_recreate:
+        description: 'Force recreate target container(s) (needed when rotating OCI Vault secrets)'
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  deploy-keycloak:
+    runs-on: ubuntu-latest
+    environment: keycloak
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Deploy Keycloak Stack to OCI Compute Instance via SSH
+        env:
+          OCI_HOST: ${{ secrets.OCI_HOST }}
+          OCI_USERNAME: ${{ secrets.OCI_USERNAME }}
+          OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          OCI_SECRET_BUNDLE_OCID: ${{ secrets.OCI_SECRET_BUNDLE_OCID }}
+          TARGET_SERVICE: ${{ inputs.target_service }}
+          KEYCLOAK_TAG: ${{ inputs.keycloak_tag }}
+          FORCE_RECREATE: ${{ inputs.force_recreate }}
+        run: |
+          mkdir -p ~/.ssh
+          printf "%s\n" "$OCI_SSH_KEY" > ~/.ssh/id_key
+          chmod 600 ~/.ssh/id_key
+          ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" "mkdir -p ~/keycloak"
+          scp -i ~/.ssh/id_key compose.keycloak.prod.yaml "$OCI_USERNAME@$OCI_HOST:~/keycloak/compose.yaml"
+
+          ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" \
+            "OCI_SECRET_BUNDLE_OCID='$OCI_SECRET_BUNDLE_OCID' TARGET_SERVICE='$TARGET_SERVICE' KEYCLOAK_TAG='$KEYCLOAK_TAG' FORCE_RECREATE='$FORCE_RECREATE' bash -s" << 'EOF'
+          set -euo pipefail
+
+          # 1. Install Docker if missing (fresh VM bootstrap)
+          if ! command -v docker >/dev/null 2>&1; then
+            echo "Installing Docker on OCI Keycloak instance..."
+            curl -fsSL https://get.docker.com | sudo sh
+            sudo usermod -aG docker "$USER"
+          fi
+
+          # 2. Install OCI CLI & jq if missing (fresh VM bootstrap)
+          if ! command -v /usr/local/bin/oci >/dev/null 2>&1; then
+            echo "Installing OCI CLI on OCI Keycloak instance..."
+            sudo apt-get update
+            sudo apt-get install -y python3-venv jq
+            sudo python3 -m venv /opt/oci-cli
+            sudo /opt/oci-cli/bin/pip install --upgrade pip oci-cli
+            sudo ln -sf /opt/oci-cli/bin/oci /usr/local/bin/oci
+          fi
+
+          # 3. Persist deployed Keycloak tag for systemd reboots
+          printf "%s\n" "$KEYCLOAK_TAG" > "$HOME/keycloak/.keycloak-tag"
+
+          # 4. Write/update Vault fetch script (RAM-only /run/keycloak.env, strips CRLF)
+          sudo tee /usr/local/bin/fetch-keycloak-env.sh > /dev/null << SCRIPT
+          #!/usr/bin/env bash
+          set -euo pipefail
+          SECRET_OCID="$OCI_SECRET_BUNDLE_OCID"
+          TAG_FILE="$HOME/keycloak/.keycloak-tag"
+
+          umask 077
+          /usr/local/bin/oci secrets secret-bundle get \\
+            --auth instance_principal \\
+            --secret-id "\$SECRET_OCID" \\
+            --stage CURRENT \\
+            --query 'data."secret-bundle-content".content' \\
+            --raw-output | base64 -d | tr -d '\\r' > /run/keycloak.env
+
+          PRIVATE_IP=\$(hostname -I | awk '{print \$1}')
+          printf "\\nKEYCLOAK_PRIVATE_IP=%s\\n" "\$PRIVATE_IP" >> /run/keycloak.env
+          if [ -f "\$TAG_FILE" ]; then
+            printf "KEYCLOAK_TAG=%s\\n" "\$(cat "\$TAG_FILE")" >> /run/keycloak.env
+          fi
+          SCRIPT
+          sudo chmod 700 /usr/local/bin/fetch-keycloak-env.sh
+
+          # 5. Write/update systemd unit for automatic startup after VM reboots
+          sudo tee /etc/systemd/system/keycloak.service > /dev/null << UNIT
+          [Unit]
+          Description=Keycloak Stack (OCI Vault Backed)
+          Requires=docker.service
+          After=docker.service network-online.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          WorkingDirectory=$HOME/keycloak
+          ExecStartPre=/usr/local/bin/fetch-keycloak-env.sh
+          ExecStart=/usr/bin/docker compose --env-file /run/keycloak.env up -d
+          ExecStop=/usr/bin/docker compose down
+          ExecStopPost=/bin/rm -f /run/keycloak.env
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          sudo systemctl daemon-reload
+          sudo systemctl enable keycloak
+
+          # 6. Refresh secrets from OCI Vault into /run/keycloak.env
+          sudo /usr/local/bin/fetch-keycloak-env.sh
+
+          cd "$HOME/keycloak"
+          RECREATE_FLAG=""
+          if [ "$FORCE_RECREATE" = "true" ]; then
+            RECREATE_FLAG="--force-recreate"
+          fi
+
+          # 7. Deploy either the full stack (fresh VM or 'all') or ONLY the selected service
+          EXISTING_CONTAINERS=$(sudo docker compose --env-file /run/keycloak.env ps -a -q)
+          if [ "$TARGET_SERVICE" = "all" ] || [ -z "$EXISTING_CONTAINERS" ]; then
+            echo "Deploying full Keycloak stack..."
+            sudo docker compose --env-file /run/keycloak.env pull
+            sudo docker compose --env-file /run/keycloak.env up -d $RECREATE_FLAG
+          else
+            echo "Deploying only service: $TARGET_SERVICE (other services untouched)..."
+            sudo docker compose --env-file /run/keycloak.env pull "$TARGET_SERVICE"
+            sudo docker compose --env-file /run/keycloak.env up -d --no-deps $RECREATE_FLAG "$TARGET_SERVICE"
+          fi
+
+          # Clean up unused images only (never touches volumes!)
+          sudo docker image prune -f
+
+          # 8. Wait for Keycloak health check & print status
+          echo "Waiting for Keycloak health check..."
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:9000/health/ready | grep -q '"UP"'; then
+              echo "Keycloak is UP and healthy!"
+              sudo docker compose --env-file /run/keycloak.env ps
+              sudo docker exec keycloak java -version 2>&1 || true
+              if [ "$TARGET_SERVICE" = "all" ]; then
+                sudo docker logs --tail 25 keycloak
+              else
+                sudo docker compose --env-file /run/keycloak.env logs --tail 25 "$TARGET_SERVICE"
+              fi
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Keycloak failed health check within 90s. Container logs:"
+          sudo docker logs --tail 100 keycloak
+          exit 1
+          EOF

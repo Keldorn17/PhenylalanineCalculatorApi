@@ -8,6 +8,15 @@ on:
       - 'v*.*.*'
   workflow_dispatch:
     inputs:
+      target_service:
+        description: 'Which container(s) to pull and restart'
+        required: true
+        default: 'api'
+        type: choice
+        options:
+          - api
+          - cloudflared
+          - all
       image_tag:
         description: 'Docker image tag to deploy to OCI (e.g. latest, 1.0.0, sha-xxxxxxx)'
         required: true
@@ -17,6 +26,11 @@ on:
         description: 'Rebuild and push Docker image before deploying'
         required: false
         default: false
+        type: boolean
+      force_recreate:
+        description: 'Force recreate target container(s) (needed when rotating secrets/tokens)'
+        required: false
+        default: true
         type: boolean
 
 env:
@@ -87,13 +101,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Determine Image Tag
-        id: tag
+      - name: Determine Deploy Parameters
+        id: params
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "image_tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+            echo "target_service=${{ inputs.target_service }}" >> "$GITHUB_OUTPUT"
+            echo "force_recreate=${{ inputs.force_recreate }}" >> "$GITHUB_OUTPUT"
           else
             echo "image_tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "target_service=api" >> "$GITHUB_OUTPUT"
+            echo "force_recreate=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Deploy to OCI Compute Instance via SSH
@@ -103,7 +121,9 @@ jobs:
           OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
           OCI_SECRET_BUNDLE_OCID: ${{ secrets.OCI_SECRET_BUNDLE_OCID }}
           TUNNEL_TOKEN: ${{ secrets.TUNNEL_TOKEN }}
-          IMAGE_TAG: ${{ steps.tag.outputs.image_tag }}
+          IMAGE_TAG: ${{ steps.params.outputs.image_tag }}
+          TARGET_SERVICE: ${{ steps.params.outputs.target_service }}
+          FORCE_RECREATE: ${{ steps.params.outputs.force_recreate }}
         run: |
           mkdir -p ~/.ssh
           printf "%s\n" "$OCI_SSH_KEY" > ~/.ssh/id_key
@@ -115,11 +135,12 @@ jobs:
 
           ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" "mkdir -p ~/phenylalanine-api"
           scp -i ~/.ssh/id_key compose.prod.yaml "$OCI_USERNAME@$OCI_HOST:~/phenylalanine-api/compose.prod.yaml"
-          scp -i ~/.ssh/id_key .env.prod "$OCI_USERNAME@$OCI_HOST:~/phenylalanine-api/.env"
+          scp -i ~/.ssh/id_key .env.prod "$OCI_USERNAME@$OCI_HOST:~/phenylalanine-api/.env.new"
           rm -f .env.prod
 
-          ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" 'bash -s' << 'EOF'
-          set -e
+          ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" \
+            "TARGET_SERVICE='$TARGET_SERVICE' FORCE_RECREATE='$FORCE_RECREATE' bash -s" << 'EOF'
+          set -euo pipefail
           if ! command -v docker >/dev/null 2>&1; then
             echo "Installing Docker on OCI instance..."
             curl -fsSL https://get.docker.com | sudo sh
@@ -127,17 +148,46 @@ jobs:
           fi
 
           cd ~/phenylalanine-api
+
+          # Preserve currently deployed IMAGE_TAG in .env when only updating cloudflared
+          if [ "$TARGET_SERVICE" = "cloudflared" ] && [ -f .env ]; then
+            EXISTING_TAG=$(grep -E '^IMAGE_TAG=' .env | head -n1 | cut -d= -f2- || true)
+            if [ -n "$EXISTING_TAG" ]; then
+              sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$EXISTING_TAG|" .env.new
+            fi
+          fi
+          mv .env.new .env
           chmod 600 .env
 
-          sudo docker compose -f compose.prod.yaml pull
-          sudo docker compose -f compose.prod.yaml up -d --force-recreate api
+          RECREATE_FLAG=""
+          if [ "$FORCE_RECREATE" = "true" ]; then
+            RECREATE_FLAG="--force-recreate"
+          fi
+
+          EXISTING_CONTAINERS=$(sudo docker compose -f compose.prod.yaml ps -a -q)
+          if [ "$TARGET_SERVICE" = "all" ] || [ -z "$EXISTING_CONTAINERS" ]; then
+            echo "Deploying full API stack (api + cloudflared)..."
+            sudo docker compose -f compose.prod.yaml pull
+            sudo docker compose -f compose.prod.yaml up -d $RECREATE_FLAG
+          else
+            echo "Deploying only service: $TARGET_SERVICE (other services untouched)..."
+            sudo docker compose -f compose.prod.yaml pull "$TARGET_SERVICE"
+            sudo docker compose -f compose.prod.yaml up -d --no-deps $RECREATE_FLAG "$TARGET_SERVICE"
+          fi
+
           sudo docker image prune -f
 
           echo "Waiting for API health check..."
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"UP"'; then
               echo "API is UP and healthy!"
-              sudo docker logs --tail 25 phenylalanine-api
+              sudo docker compose -f compose.prod.yaml ps
+              if [ "$TARGET_SERVICE" = "all" ]; then
+                sudo docker compose -f compose.prod.yaml logs --tail 25 api
+                sudo docker compose -f compose.prod.yaml logs --tail 25 cloudflared
+              else
+                sudo docker compose -f compose.prod.yaml logs --tail 25 "$TARGET_SERVICE"
+              fi
               exit 0
             fi
             sleep 2
