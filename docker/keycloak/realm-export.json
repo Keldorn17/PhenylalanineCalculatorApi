@@ -40,7 +40,8 @@
         "pkce.code.challenge.method": "S256"
       },
       "redirectUris": [
-        "http://localhost:4200/*"
+        "http://localhost:4200/*",
+        "https://oauth.pstmn.io/v1/*"
       ],
       "webOrigins": [
         "http://localhost:4200"
@@ -55,7 +56,12 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "secret": "dummy-secret"
+      "secret": "dummy-secret",
+      "defaultClientScopes": [
+        "roles",
+        "basic",
+        "kc-admin-api"
+      ]
     }
   ],
   "users": [
