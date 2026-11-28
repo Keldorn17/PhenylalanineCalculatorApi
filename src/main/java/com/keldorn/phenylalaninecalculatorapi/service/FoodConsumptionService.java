@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +40,7 @@ public class FoodConsumptionService {
     private final FoodConsumptionRepository foodConsumptionRepository;
     private final ObjectProvider<FoodConsumptionService> selfProvider;
 
-    private FoodConsumption findByIdOrThrow(Long id, Long userId) {
+    private FoodConsumption findByIdOrThrow(Long id, UUID userId) {
         log.debug("Finding food consumption by id {}", id);
         return foodConsumptionRepository.findByIdAndUser_UserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Food consumption not found by id: " + id));
@@ -53,7 +54,7 @@ public class FoodConsumptionService {
         ZoneId zoneId = TimezoneHelper.resolveZoneId(timezone, date.getZone());
         ZonedDateTime start = localDate.atStartOfDay(zoneId);
         ZonedDateTime end = localDate.plusDays(1).atStartOfDay(zoneId);
-        Long userId = userService.getCurrentUserId();
+        UUID userId = userService.getCurrentUserId();
         Pageable pageable = PageRequest.of(paginationRequest.getPage(), paginationRequest.getSize());
         Page<FoodConsumption> response =
                 foodConsumptionRepository.findAllByUserAndConsumedAtBetween(userId, start, end, pageable);

@@ -11,26 +11,25 @@ import com.keldorn.phenylalaninecalculatorapi.exception.DeletedUserTokenReceived
 import com.keldorn.phenylalaninecalculatorapi.exception.InvalidJwtTokenReceivedException;
 import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 import com.keldorn.phenylalaninecalculatorapi.service.UserService;
-import com.keldorn.phenylalaninecalculatorapi.utils.HeaderUtils;
+
+import java.math.BigDecimal;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 @AutoConfigureRestTestClient
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(UserController.class)
 class UserControllerTests {
 
     @MockitoBean
     private UserService userService;
-
-    @MockitoBean
-    private HeaderUtils headerUtils;
 
     @Autowired
     private RestTestClient restTestClient;
@@ -70,10 +69,7 @@ class UserControllerTests {
     @Test
     void updateUser_shouldReturn200() {
         UserResponse expectedResponse = TestEntityFactory.userResponse();
-        UserRequest request = new UserRequest(
-                TestEntityFactory.DEFAULT_EMAIL,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE
-        );
+        UserRequest request = new UserRequest(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE);
         when(userService.update(request)).thenReturn(expectedResponse);
         UserResponse response = restTestClient.patch()
                 .uri(ApiRoutes.USER_PATH)
@@ -86,13 +82,9 @@ class UserControllerTests {
         doAssertionsCheckOnResponse(response, expectedResponse);
     }
 
-    // Skipping actual email validation failure checks, since Spring should have tests for it.
     @Test
-    void updateUser_shouldReturn400_whenEmailValidationFails() {
-        UserRequest request = new UserRequest(
-                "Invalid Email",
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE
-        );
+    void updateUser_shouldReturn400_whenDailyLimitIsNegative() {
+        UserRequest request = new UserRequest(BigDecimal.valueOf(-1));
         restTestClient.patch()
                 .uri(ApiRoutes.USER_PATH)
                 .body(request)
@@ -102,10 +94,7 @@ class UserControllerTests {
 
     @Test
     void updateUser_shouldReturn401_whenUserUnauthorized() {
-        UserRequest request = new UserRequest(
-                TestEntityFactory.DEFAULT_EMAIL,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE
-        );
+        UserRequest request = new UserRequest(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE);
         when(userService.update(request)).thenThrow(InvalidJwtTokenReceivedException.class);
         restTestClient.patch()
                 .uri(ApiRoutes.USER_PATH)
@@ -116,10 +105,7 @@ class UserControllerTests {
 
     @Test
     void updateUser_shouldReturn401_whenZombieUser() {
-        UserRequest request = new UserRequest(
-                TestEntityFactory.DEFAULT_EMAIL,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE
-        );
+        UserRequest request = new UserRequest(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE);
         when(userService.update(request)).thenThrow(DeletedUserTokenReceivedException.class);
         restTestClient.patch()
                 .uri(ApiRoutes.USER_PATH)
@@ -130,12 +116,11 @@ class UserControllerTests {
 
     @Test
     void deleteUser_shouldReturn204() {
-        when(headerUtils.getCleanRefreshHeader()).thenReturn(new HttpHeaders());
         restTestClient.delete()
                 .uri(ApiRoutes.USER_PATH)
                 .exchange()
                 .expectStatus().isNoContent();
-        verify(headerUtils).getCleanRefreshHeader();
+        verify(userService).delete();
     }
 
     @Test

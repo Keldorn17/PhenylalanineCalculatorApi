@@ -10,6 +10,8 @@ import com.keldorn.phenylalaninecalculatorapi.exception.CannotEditResourceExcept
 import com.keldorn.phenylalaninecalculatorapi.mapper.FoodTypeMapper;
 import com.keldorn.phenylalaninecalculatorapi.repository.FoodTypeRepository;
 
+import java.util.UUID;
+
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
 
@@ -63,7 +65,7 @@ public class FoodTypeService {
         FoodType foodType = foodTypeReadService.findByIdOrThrow(id);
         foodType.setName(request.name());
         foodType.setMultiplier(request.multiplier());
-        Long currentUserId = userService.getCurrentUserId();
+        UUID currentUserId = userService.getCurrentUserId();
         canEditOrThrow(currentUserId, foodType.getUser() != null ? foodType.getUser().getUserId() : null);
         return FoodTypeMapper.INSTANCE.toModel(foodTypeRepository.save(foodType), currentUserId);
     }
@@ -73,12 +75,12 @@ public class FoodTypeService {
     public void deleteById(Long id) {
         log.debug("Deleting Food Type By Id: {}", id);
         FoodType foodType = foodTypeReadService.findByIdOrThrow(id);
-        Long currentUserId = userService.getCurrentUserId();
+        UUID currentUserId = userService.getCurrentUserId();
         canEditOrThrow(currentUserId, foodType.getUser() != null ? foodType.getUser().getUserId() : null);
         foodTypeRepository.delete(foodType);
     }
 
-    private void canEditOrThrow(@NotNull Long currentUserId, @Nullable Long resourceUserId) {
+    private void canEditOrThrow(@NotNull UUID currentUserId, @Nullable UUID resourceUserId) {
         if (!currentUserId.equals(resourceUserId)) {
             throw new CannotEditResourceException(ApiResponses.UNOWNED_RESOURCE_RESPONSE);
         }

@@ -3,6 +3,7 @@ package com.keldorn.phenylalaninecalculatorapi.repository;
 import com.keldorn.phenylalaninecalculatorapi.domain.entity.Food;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
@@ -18,13 +19,13 @@ import org.springframework.data.repository.query.Param;
 public interface FoodRepository extends JpaRepository<Food, Long>, JpaSpecificationExecutor<Food> {
 
     @Modifying
-    @Query("UPDATE Food f SET f.user.userId = null, f.isDeleted = true WHERE f.user.userId = :userId")
-    int deleteFoodWhenUserDeleted(@Param("userId") Long userId);
+    @Query("UPDATE Food f SET f.user = null, f.isDeleted = true WHERE f.user.userId = :userId")
+    int deleteFoodWhenUserDeleted(@Param("userId") UUID userId);
 
     @NonNull
     @EntityGraph(attributePaths = {"foodType"})
     @Query("FROM Food f WHERE f.id = :id AND f.isDeleted = false AND (f.isPrivate = false OR f.user.userId = :userId)")
-    Optional<Food> findByIdAndVisibleToUser(@NonNull @Param("id") Long id, @NonNull @Param("userId") Long userId);
+    Optional<Food> findByIdAndVisibleToUser(@NonNull @Param("id") Long id, @NonNull @Param("userId") UUID userId);
 
     @NonNull
     @Override

@@ -16,19 +16,15 @@ public interface UserMapper {
 
     UserMapper INSTANCE = Mappers.getMapper(UserMapper.class);
 
-    @Mapping(source = "userId", target = "id")
     @Mapping(source = "email", target = "email")
+    @Mapping(source = "user.userId", target = "id")
     @Mapping(source = "username", target = "username")
-    @Mapping(source = "dailyLimit", target = "dailyLimit")
-    UserResponse toModel(User user);
+    @Mapping(source = "user.dailyLimit", target = "dailyLimit")
+    UserResponse toModel(User user, String username, String email);
 
-    @Mapping(target = "roles", ignore = true)
     @Mapping(target = "userId", ignore = true)
-    @Mapping(target = "username", ignore = true)
-    @Mapping(target = "password", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "authorities", ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void updateEntity(UserRequest request, @MappingTarget User user);
 

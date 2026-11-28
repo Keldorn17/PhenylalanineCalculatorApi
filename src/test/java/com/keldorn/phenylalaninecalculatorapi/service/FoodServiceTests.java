@@ -20,6 +20,7 @@ import com.keldorn.phenylalaninecalculatorapi.repository.FoodRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -59,8 +60,8 @@ class FoodServiceTests {
 
     @Test
     void findById_shouldThrowFoodNotFoundException_whenResourceNotFound() {
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
-        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_ID))
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
+        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID))
                 .thenThrow(ResourceNotFoundException.class);
         Assertions.assertThatThrownBy(() -> foodService.findById(foodId))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -69,8 +70,8 @@ class FoodServiceTests {
     @Test
     void findById_shouldReturnFoodResponse_whenFoodExists() {
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
-        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_ID)).thenReturn(food);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
+        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID)).thenReturn(food);
         FoodResponse response = foodService.findById(foodId);
         doAssertionsCheckOnResponse(response, food);
     }
@@ -142,7 +143,7 @@ class FoodServiceTests {
     @Test
     void update_shouldReturnFoodResponse() {
         User user = TestEntityFactory.user();
-        user.setUserId(TestEntityFactory.DEFAULT_ID);
+        user.setUserId(TestEntityFactory.DEFAULT_USER_ID);
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
         food.setProtein(BigDecimal.ONE);
         food.setUser(user);
@@ -153,7 +154,7 @@ class FoodServiceTests {
         foodType.setMultiplier(1);
         foodType.setName(typeName);
         when(foodTypeReadService.findByIdOrThrow(request.foodTypeId())).thenReturn(foodType);
-        when(foodReadService.findByIdOrThrow(anyLong(), anyLong())).thenReturn(food);
+        when(foodReadService.findByIdOrThrow(anyLong(), any(UUID.class))).thenReturn(food);
         when(userService.getCurrentUserId()).thenReturn(user.getUserId());
         when(foodRepository.save(any(Food.class))).thenReturn(food);
         FoodResponse response = foodService.update(foodId, request);
@@ -171,12 +172,12 @@ class FoodServiceTests {
     @Test
     void update_shouldReturnFoodResponse_whenPhenylalanineIsProvidedWithoutFoodType() {
         User user = TestEntityFactory.user();
-        user.setUserId(TestEntityFactory.DEFAULT_ID);
+        user.setUserId(TestEntityFactory.DEFAULT_USER_ID);
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
         food.setUser(user);
         String foodName = "New Food Name";
         FoodRequest request = new FoodRequest(foodName, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.TEN, null);
-        when(foodReadService.findByIdOrThrow(anyLong(), anyLong())).thenReturn(food);
+        when(foodReadService.findByIdOrThrow(anyLong(), any(UUID.class))).thenReturn(food);
         when(userService.getCurrentUserId()).thenReturn(user.getUserId());
         when(foodRepository.save(any(Food.class))).thenReturn(food);
         FoodResponse response = foodService.update(foodId, request);
@@ -195,8 +196,8 @@ class FoodServiceTests {
 
     @Test
     void update_shouldThrowExceptionAndSaveNothing_whenResourceNotFound() {
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
-        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_ID))
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
+        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID))
                 .thenThrow(ResourceNotFoundException.class);
         FoodRequest request = new FoodRequest(null, null, null, null, null);
         Assertions.assertThatThrownBy(() -> foodService.update(foodId, request))
@@ -207,7 +208,7 @@ class FoodServiceTests {
     @Test
     void deleteById_whenFoodExists() {
         User user = TestEntityFactory.user();
-        user.setUserId(TestEntityFactory.DEFAULT_ID);
+        user.setUserId(TestEntityFactory.DEFAULT_USER_ID);
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
         food.setUser(user);
         when(foodReadService.findByIdOrThrow(foodId, user.getUserId())).thenReturn(food);
@@ -218,8 +219,8 @@ class FoodServiceTests {
 
     @Test
     void deleteById_shouldThrowExceptionAndSaveNothing_whenResourceNotFound() {
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
-        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_ID))
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
+        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID))
                 .thenThrow(ResourceNotFoundException.class);
         Assertions.assertThatThrownBy(() -> foodService.deleteById(foodId))
                 .isInstanceOf(ResourceNotFoundException.class);

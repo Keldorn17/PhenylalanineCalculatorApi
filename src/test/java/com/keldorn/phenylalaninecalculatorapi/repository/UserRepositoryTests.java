@@ -5,13 +5,14 @@ import com.keldorn.phenylalaninecalculatorapi.annotation.RepositoryCleanUp;
 import com.keldorn.phenylalaninecalculatorapi.domain.entity.User;
 import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 
+import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 
 @RepositoryCleanUp
 @MySQLRepositoryTest
@@ -20,64 +21,33 @@ class UserRepositoryTests {
     @Autowired
     private UserRepository userRepository;
 
-    private final String nonExistentValue = " non-existent";
-
     @BeforeEach
     void setUp() {
         userRepository.save(TestEntityFactory.user());
     }
 
     @Test
-    void save_shouldThrowDataIntegrityViolation_whenSavingDuplicateUsername() {
-        User user = TestEntityFactory.user();
-        user.setEmail(nonExistentValue);
-        Assertions.assertThatThrownBy(() -> userRepository.saveAndFlush(user))
-                .isInstanceOf(DataIntegrityViolationException.class);
+    void findDailyLimitByUserId_shouldReturnDailyLimit() {
+        Optional<BigDecimal> dailyLimit = userRepository.findDailyLimitByUserId(TestEntityFactory.DEFAULT_USER_ID);
+        Assertions.assertThat(dailyLimit).isPresent();
+        Assertions.assertThat(dailyLimit.get()).isEqualByComparingTo(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE);
     }
 
     @Test
-    void save_shouldThrowDataIntegrityViolation_whenSavingDuplicateEmail() {
-        User user = TestEntityFactory.user();
-        user.setUsername(nonExistentValue);
-        Assertions.assertThatThrownBy(() -> userRepository.saveAndFlush(user))
-                .isInstanceOf(DataIntegrityViolationException.class);
+    void findDailyLimitByUserId_shouldReturnEmptyOptional_whenUserNotFound() {
+        Optional<BigDecimal> dailyLimit = userRepository.findDailyLimitByUserId(UUID.randomUUID());
+        Assertions.assertThat(dailyLimit).isEmpty();
     }
 
     @Test
-    void findByUsername_shouldReturnUser() {
-        Optional<User> user = userRepository.findByUsername(TestEntityFactory.DEFAULT_USERNAME);
-        Assertions.assertThat(user).isPresent();
-        Assertions.assertThat(user.get().getUsername()).isEqualTo(TestEntityFactory.DEFAULT_USERNAME);
-    }
+    void insertIfNotExists_shouldInsertNewUserAndIgnoreDuplicates() {
+        UUID newUserId = UUID.randomUUID();
+        userRepository.insertIfNotExists(newUserId.toString());
+        userRepository.insertIfNotExists(newUserId.toString());
 
-    @Test
-    void findByUsername_shouldReturnEmptyOptional() {
-        Optional<User> user = userRepository.findByUsername(nonExistentValue);
-        Assertions.assertThat(user).isEmpty();
-    }
-
-    @Test
-    void existsByEmail_shouldReturnTrue() {
-        Boolean response = userRepository.existsByEmail(TestEntityFactory.DEFAULT_EMAIL);
-        Assertions.assertThat(response).isTrue();
-    }
-
-    @Test
-    void existsByEmail_shouldReturnFalse() {
-        Boolean response = userRepository.existsByEmail(nonExistentValue);
-        Assertions.assertThat(response).isFalse();
-    }
-
-    @Test
-    void existsByUsername_shouldReturnTrue() {
-        Boolean response = userRepository.existsByUsername(TestEntityFactory.DEFAULT_USERNAME);
-        Assertions.assertThat(response).isTrue();
-    }
-
-    @Test
-    void existsByUsername_shouldReturnFalse() {
-        Boolean response = userRepository.existsByUsername(nonExistentValue);
-        Assertions.assertThat(response).isFalse();
+        Optional<User> created = userRepository.findById(newUserId);
+        Assertions.assertThat(created).isPresent();
+        Assertions.assertThat(created.get().getDailyLimit()).isNull();
     }
 
 }

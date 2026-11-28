@@ -6,6 +6,7 @@ import com.keldorn.phenylalaninecalculatorapi.exception.InvalidRSQLException;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.From;
@@ -42,11 +43,10 @@ public class FoodQueryParamsUtil {
         PROPERTY_MAP.put("phenylalanine", "phenylalanine");
         PROPERTY_MAP.put("foodTypeName", "foodType.name");
         PROPERTY_MAP.put("foodTypeMultiplier", "foodType.multiplier");
-        PROPERTY_MAP.put("username", "user.username");
         PROPERTY_MAP.put("isPrivate", "isPrivate");
     }
 
-    public static Specification<Food> createQuerySpecification(QueryRequest request, Long currentUserId) {
+    public static Specification<Food> createQuerySpecification(QueryRequest request, UUID currentUserId) {
         Specification<Food> spec = (root, _, criteriaBuilder) -> criteriaBuilder.and(
                 criteriaBuilder.isFalse(root.get("isDeleted")),
                 criteriaBuilder.or(
@@ -67,7 +67,7 @@ public class FoodQueryParamsUtil {
         return spec;
     }
 
-    private static Specification<Food> toSpecification(String rsqlQuery, Long currentUserId) {
+    private static Specification<Food> toSpecification(String rsqlQuery, UUID currentUserId) {
         return (root, _, cb) -> {
             Node rsql = new RSQLParser(RSQLOperators.supportedOperators()).parse(rsqlQuery);
             RSQLJPAPredicateConverter visitor = new RSQLJPAPredicateConverter(cb, PROPERTY_MAP, null, JOIN_HINTS) {
@@ -84,7 +84,7 @@ public class FoodQueryParamsUtil {
     }
 
     private static Predicate createOwnPredicate(ComparisonNode node, From<?, ?> root, CriteriaBuilder cb,
-            Long currentUserId) {
+            UUID currentUserId) {
         var op = node.getOperator();
         if ((!op.equals(RSQLOperators.EQUAL) && !op.equals(RSQLOperators.NOT_EQUAL))
                 || node.getArguments().size() != 1) {
@@ -98,7 +98,7 @@ public class FoodQueryParamsUtil {
         if (op.equals(RSQLOperators.NOT_EQUAL)) {
             isOwn = !isOwn;
         }
-        Path<Long> userIdPath = root.get("user").get("userId");
+        Path<UUID> userIdPath = root.get("user").get("userId");
         return isOwn
                 ? cb.equal(userIdPath, currentUserId)
                 : cb.or(cb.isNull(userIdPath), cb.notEqual(userIdPath, currentUserId));

@@ -3,6 +3,7 @@ package com.keldorn.phenylalaninecalculatorapi.repository;
 import com.keldorn.phenylalaninecalculatorapi.domain.entity.FoodType;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.jspecify.annotations.NullMarked;
 import org.springframework.data.domain.Page;
@@ -15,8 +16,8 @@ import org.springframework.data.repository.query.Param;
 public interface FoodTypeRepository extends JpaRepository<FoodType, Long> {
 
     @Modifying
-    @Query(value = "UPDATE food_type SET user_id = null, is_deleted = true WHERE user_id = :userId", nativeQuery = true)
-    int deleteFoodTypeWhenUserDeleted(@Param("userId") Long userId);
+    @Query("UPDATE FoodType ft SET ft.user = null, ft.isDeleted = true WHERE ft.user.userId = :userId")
+    int deleteFoodTypeWhenUserDeleted(@Param("userId") UUID userId);
 
     @Override
     @NullMarked

@@ -5,6 +5,8 @@ import com.keldorn.phenylalaninecalculatorapi.dto.food.FoodRequest;
 import com.keldorn.phenylalaninecalculatorapi.dto.food.FoodResponse;
 import com.keldorn.phenylalaninecalculatorapi.dto.food.PagedFoodResponse;
 
+import java.util.UUID;
+
 import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -19,7 +21,7 @@ public interface FoodMapper {
 
     @Mapping(source = ".", target = "page")
     @Mapping(source = "content", target = "content")
-    PagedFoodResponse toModel(Page<Food> savedPost, @Context Long currentUserId);
+    PagedFoodResponse toModel(Page<Food> savedPost, @Context UUID currentUserId);
 
     @Mapping(source = "id", target = "id")
     @Mapping(source = "name", target = "name")
@@ -30,7 +32,7 @@ public interface FoodMapper {
     @Mapping(source = "phenylalanine", target = "phenylalanine")
     @Mapping(source = "foodType.multiplier", target = "multiplier")
     @Mapping(target = "canEdit", expression = "java(canEdit(food, currentUserId))")
-    FoodResponse toModel(Food food, @Context Long currentUserId);
+    FoodResponse toModel(Food food, @Context UUID currentUserId);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "user", ignore = true)
@@ -60,7 +62,7 @@ public interface FoodMapper {
     @Mapping(target = "private", expression = "java(Boolean.TRUE.equals(request.isPrivate()))")
     void updateEntity(FoodRequest request, @MappingTarget Food food);
 
-    default boolean canEdit(Food food, Long currentUserId) {
+    default boolean canEdit(Food food, UUID currentUserId) {
         return food.getUser() != null && food.getUser().getUserId().equals(currentUserId);
     }
 
