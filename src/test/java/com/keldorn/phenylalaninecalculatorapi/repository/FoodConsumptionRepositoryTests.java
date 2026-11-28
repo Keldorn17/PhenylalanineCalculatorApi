@@ -10,6 +10,7 @@ import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +63,7 @@ class FoodConsumptionRepositoryTests {
     void findAllByUserAndConsumedAtBetween_shouldReturnListOfFoodConsumption_whenInvalidUser() {
         Pageable pageable = PageRequest.of(0, 20);
         List<FoodConsumption> foodConsumptionResult = foodConsumptionRepository
-                .findAllByUserAndConsumedAtBetween(Long.MAX_VALUE,
+                .findAllByUserAndConsumedAtBetween(UUID.randomUUID(),
                         TestEntityFactory.START, TestEntityFactory.END, pageable).getContent();
         Assertions.assertThat(foodConsumptionResult).isEmpty();
     }

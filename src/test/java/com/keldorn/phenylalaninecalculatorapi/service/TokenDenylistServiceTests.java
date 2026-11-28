@@ -6,6 +6,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
+
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,14 +20,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class TokenDenylistServiceTests {
 
     @Mock
-    private Cache<Long, Boolean> tokenDenylistCache;
+    private Cache<UUID, Boolean> tokenDenylistCache;
 
     @InjectMocks
     private TokenDenylistService tokenDenylistService;
 
     @Test
     void revokeToken_whenUserIdNotNull_shouldPutInCache() {
-        Long userId = 1L;
+        UUID userId = TestEntityFactory.DEFAULT_USER_ID;
         tokenDenylistService.revokeToken(userId);
         verify(tokenDenylistCache).put(userId, Boolean.TRUE);
     }
@@ -43,14 +46,14 @@ class TokenDenylistServiceTests {
 
     @Test
     void isRevoked_whenUserIdRevoked_shouldReturnTrue() {
-        Long userId = 1L;
+        UUID userId = TestEntityFactory.DEFAULT_USER_ID;
         when(tokenDenylistCache.getIfPresent(userId)).thenReturn(Boolean.TRUE);
         assertThat(tokenDenylistService.isRevoked(userId)).isTrue();
     }
 
     @Test
     void isRevoked_whenUserIdNotRevoked_shouldReturnFalse() {
-        Long userId = 1L;
+        UUID userId = TestEntityFactory.DEFAULT_USER_ID;
         when(tokenDenylistCache.getIfPresent(userId)).thenReturn(null);
         assertThat(tokenDenylistService.isRevoked(userId)).isFalse();
     }

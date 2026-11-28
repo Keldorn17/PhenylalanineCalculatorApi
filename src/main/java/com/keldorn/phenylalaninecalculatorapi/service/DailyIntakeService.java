@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,7 @@ public class DailyIntakeService {
     @Transactional(readOnly = true)
     public DailyIntakeResponse findByDate(ZonedDateTime date, String timezone) {
         log.debug("Sending response for findByDate");
-        Long userId = userService.getCurrentUserId();
+        UUID userId = userService.getCurrentUserId();
         LocalDate localDate = date.toLocalDate();
         ZoneId zoneId = TimezoneHelper.resolveZoneId(timezone, date.getZone());
         ZonedDateTime startOfDay = localDate.atStartOfDay(zoneId);

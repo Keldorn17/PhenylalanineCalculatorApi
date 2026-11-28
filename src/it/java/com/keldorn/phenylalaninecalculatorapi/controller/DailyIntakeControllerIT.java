@@ -30,7 +30,7 @@ class DailyIntakeControllerIT extends BaseIntegrationTest {
             String date,
             HttpStatus expectedStatus,
             Object expectedResponse) {
-        String token = getAuthToken().accessToken();
+        String token = getAccessToken();
         var responseSpec = restTestClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path(ApiRoutes.DAILY_INTAKE_PATH)

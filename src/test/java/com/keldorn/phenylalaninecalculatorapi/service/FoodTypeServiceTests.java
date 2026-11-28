@@ -50,9 +50,9 @@ class FoodTypeServiceTests {
         FoodType foodType = TestEntityFactory.foodType();
         foodType.setId(foodTypeId);
         foodType.setUser(TestEntityFactory.user());
-        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_ID);
+        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_USER_ID);
         when(foodTypeReadService.findByIdOrThrow(foodTypeId)).thenReturn(foodType);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         FoodTypeResponse response = foodTypeService.findById(foodTypeId);
         doAssertionsCheckOnResponse(response, foodType);
     }
@@ -70,11 +70,11 @@ class FoodTypeServiceTests {
         PaginationRequest paginationRequest = new PaginationRequest(0, 20);
         foodType.setId(foodTypeId);
         foodType.setUser(TestEntityFactory.user());
-        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_ID);
+        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_USER_ID);
         List<FoodType> foodTypeList = List.of(foodType);
         Page<FoodType> foodTypePage = new PageImpl<>(foodTypeList);
         when(foodTypeRepository.findAll(any(Pageable.class))).thenReturn(foodTypePage);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         PagedFoodTypeResponse response = foodTypeService.findAll(paginationRequest);
         Assertions.assertThat(response.getContent()).hasSize(1);
         doAssertionsCheckOnResponse(response.getContent().getFirst(), foodType);
@@ -83,13 +83,13 @@ class FoodTypeServiceTests {
     @Test
     void save_shouldReturnSavedFoodTypeResponse() {
         User user = TestEntityFactory.user();
-        user.setUserId(TestEntityFactory.DEFAULT_ID);
+        user.setUserId(TestEntityFactory.DEFAULT_USER_ID);
         FoodType foodType = TestEntityFactory.foodType();
         foodType.setUser(user);
         FoodTypeRequest request = new FoodTypeRequest(foodType.getName(), foodType.getMultiplier());
         when(userService.getCurrentUserReference()).thenReturn(user);
         when(foodTypeRepository.save(any(FoodType.class))).thenReturn(foodType);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         FoodTypeResponse response = foodTypeService.save(request);
         ArgumentCaptor<FoodType> captor = ArgumentCaptor.forClass(FoodType.class);
         verify(foodTypeRepository).save(captor.capture());
@@ -105,10 +105,10 @@ class FoodTypeServiceTests {
         FoodType foodType = TestEntityFactory.foodType();
         foodType.setId(foodTypeId);
         foodType.setUser(TestEntityFactory.user());
-        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_ID);
+        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_USER_ID);
         FoodTypeRequest request = new FoodTypeRequest("Updated Name", 100);
         when(foodTypeReadService.findByIdOrThrow(foodTypeId)).thenReturn(foodType);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         when(foodTypeRepository.save(any(FoodType.class))).thenReturn(foodType);
         FoodTypeResponse response = foodTypeService.update(foodTypeId, request);
         ArgumentCaptor<FoodType> captor = ArgumentCaptor.forClass(FoodType.class);
@@ -133,9 +133,9 @@ class FoodTypeServiceTests {
     void delete_shouldDeleteEntity() {
         FoodType foodType = TestEntityFactory.foodType();
         foodType.setUser(TestEntityFactory.user());
-        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_ID);
+        foodType.getUser().setUserId(TestEntityFactory.DEFAULT_USER_ID);
         when(foodTypeReadService.findByIdOrThrow(foodTypeId)).thenReturn(foodType);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         foodTypeService.deleteById(foodTypeId);
         verify(foodTypeRepository).delete(foodType);
         verify(foodTypeRepository, never()).deleteById(any());

@@ -3,9 +3,7 @@ package com.keldorn.phenylalaninecalculatorapi.factory;
 import com.keldorn.phenylalaninecalculatorapi.domain.entity.Food;
 import com.keldorn.phenylalaninecalculatorapi.domain.entity.FoodConsumption;
 import com.keldorn.phenylalaninecalculatorapi.domain.entity.FoodType;
-import com.keldorn.phenylalaninecalculatorapi.domain.entity.Role;
 import com.keldorn.phenylalaninecalculatorapi.domain.entity.User;
-import com.keldorn.phenylalaninecalculatorapi.domain.enums.Roles;
 import com.keldorn.phenylalaninecalculatorapi.dto.food.FoodResponse;
 import com.keldorn.phenylalaninecalculatorapi.dto.foodconsumption.FoodConsumptionResponse;
 import com.keldorn.phenylalaninecalculatorapi.dto.foodtype.FoodTypeResponse;
@@ -19,13 +17,16 @@ import java.time.Month;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
-import java.util.List;
+import java.util.UUID;
 
 public class TestEntityFactory {
 
+    public static final UUID DEFAULT_USER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    public static final UUID SECOND_USER_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
     public static final String DEFAULT_USERNAME = "testUser";
     public static final String DEFAULT_EMAIL = "test@testmail.com";
-    public static final String DEFAULT_PASSWORD = "testPassword1@";
+    public static final String SECOND_USERNAME = "testUser2";
+    public static final String SECOND_EMAIL = "test2@testmail.com";
     public static final String DEFAULT_FOOD_TYPE_NAME = "testFoodType";
     public static final String DEFAULT_FOOD_NAME = "testFood";
     public static final BigDecimal DEFAULT_BIG_DECIMAL_VALUE = BigDecimal.TEN.setScale(4, RoundingMode.HALF_UP);
@@ -42,20 +43,10 @@ public class TestEntityFactory {
     public static final ZonedDateTime CONSUMED_AT = ZonedDateTime.of(LocalDate.of(2026, Month.JANUARY, 1),
             LocalTime.of(12, 0), UTC);
 
-    public static Role role() {
-        return Role.builder()
-                .id(DEFAULT_ID)
-                .name(Roles.ROLE_USER)
-                .build();
-    }
-
     public static User user() {
         return User.builder()
+                .userId(DEFAULT_USER_ID)
                 .dailyLimit(DEFAULT_BIG_DECIMAL_VALUE)
-                .email(DEFAULT_EMAIL)
-                .roles(List.of(role()))
-                .password(DEFAULT_PASSWORD)
-                .username(DEFAULT_USERNAME)
                 .build();
     }
 
@@ -106,7 +97,7 @@ public class TestEntityFactory {
     }
 
     public static UserResponse userResponse() {
-        return new UserResponse(DEFAULT_ID, DEFAULT_USERNAME, DEFAULT_EMAIL, DEFAULT_BIG_DECIMAL_VALUE);
+        return new UserResponse(DEFAULT_USER_ID, DEFAULT_USERNAME, DEFAULT_EMAIL, DEFAULT_BIG_DECIMAL_VALUE);
     }
 
     public static FoodTypeResponse foodTypeResponse() {

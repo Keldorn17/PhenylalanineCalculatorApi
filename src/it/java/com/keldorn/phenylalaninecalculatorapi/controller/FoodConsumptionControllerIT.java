@@ -45,7 +45,7 @@ class FoodConsumptionControllerIT extends BaseIntegrationTest {
                         .queryParam("date", TestEntityFactory.TEST_DATE)
                         .build()
                 )
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(new ParameterizedTypeReference<TestPage<FoodConsumptionResponse>>() {})
@@ -62,7 +62,7 @@ class FoodConsumptionControllerIT extends BaseIntegrationTest {
                         .queryParam("date", TestEntityFactory.TEST_DATE.plusDays(1))
                         .build()
                 )
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(new ParameterizedTypeReference<TestPage<FoodConsumptionResponse>>() {})
@@ -91,7 +91,7 @@ class FoodConsumptionControllerIT extends BaseIntegrationTest {
             String expectedLocalDate,
             String previousLocalDate,
             String timezone) {
-        String token = getAuthToken().accessToken();
+        String token = getAccessToken();
         restTestClient.post()
                 .uri(ApiRoutes.FOOD_CONSUMPTION_PATH)
                 .headers(withBearer(token))
@@ -113,7 +113,7 @@ class FoodConsumptionControllerIT extends BaseIntegrationTest {
             Object expectedResponse) {
         var responseSpec = restTestClient.post()
                 .uri(ApiRoutes.FOOD_CONSUMPTION_PATH)
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .body(request)
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
@@ -136,7 +136,7 @@ class FoodConsumptionControllerIT extends BaseIntegrationTest {
             Object expectedResponse) {
         var responseSpec = restTestClient.put()
                 .uri(path(ApiRoutes.FOOD_CONSUMPTION_PATH_BY_ID, id))
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .body(request)
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
@@ -156,7 +156,7 @@ class FoodConsumptionControllerIT extends BaseIntegrationTest {
             Object expectedResponse) {
         var responseSpec = restTestClient.delete()
                 .uri(path(ApiRoutes.FOOD_CONSUMPTION_PATH_BY_ID, id))
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
         verifyResponse(responseSpec, (ErrorResponse) expectedResponse);

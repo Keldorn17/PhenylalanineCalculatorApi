@@ -5,12 +5,9 @@ import com.keldorn.phenylalaninecalculatorapi.dto.error.ErrorResponse;
 import com.keldorn.phenylalaninecalculatorapi.exception.CannotEditResourceException;
 import com.keldorn.phenylalaninecalculatorapi.exception.DailyIntakeCannotBeLowerThanZeroException;
 import com.keldorn.phenylalaninecalculatorapi.exception.DeletedUserTokenReceivedException;
-import com.keldorn.phenylalaninecalculatorapi.exception.EmailIsTakenException;
 import com.keldorn.phenylalaninecalculatorapi.exception.InvalidJwtTokenReceivedException;
 import com.keldorn.phenylalaninecalculatorapi.exception.InvalidRSQLException;
-import com.keldorn.phenylalaninecalculatorapi.exception.PasswordMismatchException;
 import com.keldorn.phenylalaninecalculatorapi.exception.ResourceNotFoundException;
-import com.keldorn.phenylalaninecalculatorapi.exception.UsernameIsTakenException;
 
 import java.util.stream.Collectors;
 
@@ -21,7 +18,6 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -38,16 +34,13 @@ public class ControllerAdvice {
         return buildAndLog(HttpStatus.NOT_FOUND, ApiResponses.CLIENT_ERROR, ex);
     }
 
-    @ExceptionHandler({EmailIsTakenException.class, UsernameIsTakenException.class,
-            DailyIntakeCannotBeLowerThanZeroException.class, OptimisticLockingFailureException.class,
-            DataIntegrityViolationException.class
-    })
+    @ExceptionHandler({DailyIntakeCannotBeLowerThanZeroException.class, OptimisticLockingFailureException.class,
+            DataIntegrityViolationException.class})
     public ResponseEntity<Object> handleConflict(Exception ex) {
         return buildAndLog(HttpStatus.CONFLICT, ApiResponses.CLIENT_ERROR, ex);
     }
 
-    @ExceptionHandler({InvalidJwtTokenReceivedException.class, BadCredentialsException.class,
-            DeletedUserTokenReceivedException.class, PasswordMismatchException.class})
+    @ExceptionHandler({InvalidJwtTokenReceivedException.class, DeletedUserTokenReceivedException.class})
     public ResponseEntity<Object> handleUnauthorized(Exception ex) {
         return buildAndLog(HttpStatus.UNAUTHORIZED, ApiResponses.CLIENT_ERROR, ex);
     }
@@ -58,7 +51,7 @@ public class ControllerAdvice {
     }
 
     @ExceptionHandler(CannotEditResourceException.class)
-    public ResponseEntity<Object> handleInternalError(CannotEditResourceException ex) {
+    public ResponseEntity<Object> handleForbidden(CannotEditResourceException ex) {
         return buildAndLog(HttpStatus.FORBIDDEN, ApiResponses.CLIENT_ERROR, ex);
     }
 
@@ -133,11 +126,8 @@ public class ControllerAdvice {
             return ApiResponses.INTERNAL_RESPONSE;
         }
         return switch (ex.getClass().getSimpleName()) {
-            case "EmailIsTakenException" -> ApiResponses.EMAIL_IS_TAKEN_RESPONSE;
-            case "UsernameIsTakenException" -> ApiResponses.USERNAME_IS_TAKEN_RESPONSE;
-            case "PasswordMismatchException" -> ApiResponses.PASSWORD_MISMATCH_RESPONSE;
             case "DeletedUserTokenReceivedException" -> ApiResponses.DELETED_ACCOUNT_RESPONSE;
-            case "InvalidJwtTokenReceivedException", "BadCredentialsException" -> ApiResponses.UNAUTHORIZED_RESPONSE;
+            case "InvalidJwtTokenReceivedException" -> ApiResponses.UNAUTHORIZED_RESPONSE;
             case "ResourceNotFoundException" -> ApiResponses.RESOURCE_NOT_FOUND_RESPONSE;
             case "DailyIntakeCannotBeLowerThanZeroException" -> ApiResponses.DAILY_INTAKE_NEGATIVE_RESPONSE;
             case "InvalidRSQLException" -> ApiResponses.INVALID_RSQL_RESPONSE;

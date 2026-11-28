@@ -40,7 +40,7 @@ class FoodControllerIT extends BaseIntegrationTest {
             Object expectedResponse) {
         var responseSpec = restTestClient.get()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, foodId))
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
         if (expectedStatus.is2xxSuccessful()) {
@@ -71,7 +71,7 @@ class FoodControllerIT extends BaseIntegrationTest {
             Object expectedResponse) {
         var responseSpec = restTestClient.get()
                 .uri(path(ApiRoutes.FOOD_PATH, pageNumber, pageSize, sort, query))
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
         if (expectedStatus.is2xxSuccessful()) {
@@ -84,7 +84,7 @@ class FoodControllerIT extends BaseIntegrationTest {
     @Test
     @DirtyTest
     void testGetAll_shouldMatchNameOrFoodTypeName_whenFoodTypeIsNull() {
-        String accessToken = getAuthToken().accessToken();
+        String accessToken = getAccessToken();
         String foodName = "NoTypeTestFood";
         FoodRequest createRequest = new FoodRequest(foodName,
                 TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
@@ -127,7 +127,7 @@ class FoodControllerIT extends BaseIntegrationTest {
         var responseSpec = restTestClient.post()
                 .uri(ApiRoutes.FOOD_PATH)
                 .body(request)
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
         if (expectedStatus.is2xxSuccessful()) {
@@ -167,7 +167,7 @@ class FoodControllerIT extends BaseIntegrationTest {
         var responseSpec = restTestClient.put()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, foodId))
                 .body(request)
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
         if (expectedStatus.is2xxSuccessful()) {
@@ -199,7 +199,7 @@ class FoodControllerIT extends BaseIntegrationTest {
             Object expectedResponse) {
         var responseSpec = restTestClient.delete()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, foodId))
-                .headers(withBearer(getAuthToken().accessToken()))
+                .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
         verifyResponse(responseSpec, (ErrorResponse) expectedResponse);

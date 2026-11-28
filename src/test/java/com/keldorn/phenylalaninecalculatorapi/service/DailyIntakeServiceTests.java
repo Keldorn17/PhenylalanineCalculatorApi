@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.assertj.core.api.Assertions;
@@ -48,7 +49,7 @@ class DailyIntakeServiceTests {
         lenient().when(selfProvider.getObject()).thenReturn(dailyIntakeService);
     }
 
-    private final Long userId = 1L;
+    private final UUID userId = TestEntityFactory.DEFAULT_USER_ID;
 
     @Test
     void findByDate_shouldReturnsDailyIntakeResponse_whenFoodConsumptionExists() {

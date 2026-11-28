@@ -26,6 +26,7 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.assertj.core.api.Assertions;
@@ -80,9 +81,9 @@ class FoodConsumptionServiceTests {
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
         food.setId(foodId);
         food.setPhenylalanine(foodPheContent);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         when(userService.getCurrentUserReference()).thenReturn(user);
-        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_ID)).thenReturn(food);
+        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID)).thenReturn(food);
         when(foodConsumptionRepository.save(any(FoodConsumption.class)))
                 .thenAnswer(i -> i.getArguments()[0]);
         FoodConsumptionResponse response = foodConsumptionService.save(request);
@@ -98,8 +99,8 @@ class FoodConsumptionServiceTests {
     @Test
     void save_shouldThrowExceptionAndSaveNothing_whenResourceNotFound() {
         FoodConsumptionCreateRequest request = new FoodConsumptionCreateRequest(foodConsumptionId, BigDecimal.TEN);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
-        when(foodReadService.findByIdOrThrow(foodConsumptionId, TestEntityFactory.DEFAULT_ID))
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
+        when(foodReadService.findByIdOrThrow(foodConsumptionId, TestEntityFactory.DEFAULT_USER_ID))
                 .thenThrow(ResourceNotFoundException.class);
         Assertions.assertThatThrownBy(() -> foodConsumptionService.save(request))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -108,7 +109,7 @@ class FoodConsumptionServiceTests {
 
     @Test
     void findAllByDate_shouldReturnPageOfFoodConsumptionResponses() {
-        Long userId = 1L;
+        UUID userId = TestEntityFactory.DEFAULT_USER_ID;
         PaginationRequest paginationRequest = new PaginationRequest(0, 20);
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
         food.setId(TestEntityFactory.DEFAULT_ID);
@@ -120,7 +121,7 @@ class FoodConsumptionServiceTests {
         List<FoodConsumption> consumptionList = List.of(foodConsumption);
         Page<FoodConsumption> pageWithData = new PageImpl<>(consumptionList);
         when(userService.getCurrentUserId()).thenReturn(userId);
-        when(foodConsumptionRepository.findAllByUserAndConsumedAtBetween(any(Long.class), any(ZonedDateTime.class),
+        when(foodConsumptionRepository.findAllByUserAndConsumedAtBetween(any(UUID.class), any(ZonedDateTime.class),
                 any(ZonedDateTime.class), any(Pageable.class)))
                 .thenReturn(pageWithData);
         PagedFoodConsumptionResponse response =
@@ -131,10 +132,10 @@ class FoodConsumptionServiceTests {
 
     @Test
     void findAllByDate_shouldReturnsEmptyList() {
-        Long userId = 1L;
+        UUID userId = TestEntityFactory.DEFAULT_USER_ID;
         PaginationRequest paginationRequest = new PaginationRequest(0, 20);
         when(userService.getCurrentUserId()).thenReturn(userId);
-        when(foodConsumptionRepository.findAllByUserAndConsumedAtBetween(any(Long.class), any(ZonedDateTime.class),
+        when(foodConsumptionRepository.findAllByUserAndConsumedAtBetween(any(UUID.class), any(ZonedDateTime.class),
                 any(ZonedDateTime.class), any(Pageable.class)))
                 .thenReturn(Page.empty());
         PagedFoodConsumptionResponse response =
@@ -178,8 +179,8 @@ class FoodConsumptionServiceTests {
     @Test
     void update_shouldThrowExceptionAndSaveNothing_whenResourceNotFound() {
         FoodConsumptionRequest request = new FoodConsumptionRequest(BigDecimal.TEN);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
-        when(foodConsumptionRepository.findByIdAndUser_UserId(foodConsumptionId, TestEntityFactory.DEFAULT_ID))
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
+        when(foodConsumptionRepository.findByIdAndUser_UserId(foodConsumptionId, TestEntityFactory.DEFAULT_USER_ID))
                 .thenReturn(Optional.empty());
         Assertions.assertThatThrownBy(() -> foodConsumptionService.update(foodConsumptionId, request))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -203,9 +204,9 @@ class FoodConsumptionServiceTests {
 
     @Test
     void deleteById_shouldThrowExceptionAndSaveNothing_whenResourceNotFound() {
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         when(foodConsumptionRepository.findByIdAndUser_UserId(foodConsumptionId,
-                TestEntityFactory.DEFAULT_ID)).thenReturn(Optional.empty());
+                TestEntityFactory.DEFAULT_USER_ID)).thenReturn(Optional.empty());
         Assertions.assertThatThrownBy(() -> foodConsumptionService.deleteById(foodConsumptionId))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(foodConsumptionRepository, never()).delete(any());
@@ -219,9 +220,9 @@ class FoodConsumptionServiceTests {
         User user = TestEntityFactory.user();
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
         food.setId(foodId);
-        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_ID);
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         when(userService.getCurrentUserReference()).thenReturn(user);
-        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_ID)).thenReturn(food);
+        when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID)).thenReturn(food);
         when(foodConsumptionRepository.save(any(FoodConsumption.class)))
                 .thenAnswer(i -> i.getArguments()[0]);
         FoodConsumptionResponse response = foodConsumptionService.save(request);
@@ -236,7 +237,7 @@ class FoodConsumptionServiceTests {
             String timezone,
             ZonedDateTime expectedStartUtc,
             ZonedDateTime expectedEndUtc) {
-        Long userId = 1L;
+        UUID userId = TestEntityFactory.DEFAULT_USER_ID;
         PaginationRequest paginationRequest = new PaginationRequest(0, 20);
         when(userService.getCurrentUserId()).thenReturn(userId);
         ArgumentCaptor<ZonedDateTime> startCaptor = ArgumentCaptor.forClass(ZonedDateTime.class);

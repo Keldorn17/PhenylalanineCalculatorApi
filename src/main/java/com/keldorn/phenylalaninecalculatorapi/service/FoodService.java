@@ -16,6 +16,7 @@ import com.keldorn.phenylalaninecalculatorapi.repository.FoodRepository;
 import com.keldorn.phenylalaninecalculatorapi.utils.FoodQueryParamsUtil;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
@@ -49,7 +50,7 @@ public class FoodService {
     @Transactional(readOnly = true)
     public FoodResponse findById(Long id) {
         log.debug("Finding Food By Id: {}", id);
-        Long currentUserId = userService.getCurrentUserId();
+        UUID currentUserId = userService.getCurrentUserId();
         return FoodMapper.INSTANCE.toModel(foodReadService.findByIdOrThrow(id, currentUserId), currentUserId);
     }
 
@@ -59,7 +60,7 @@ public class FoodService {
         log.debug("Finding All Foods");
         PageRequest pageRequest = PageRequest.of(paginationRequest.getPage(), paginationRequest.getSize());
         try {
-            Long currentUserId = userService.getCurrentUserId();
+            UUID currentUserId = userService.getCurrentUserId();
             Specification<Food> querySpecification = FoodQueryParamsUtil.createQuerySpecification(
                     queryRequest, currentUserId);
             Page<Food> response = foodRepository.findAll(querySpecification, pageRequest);
@@ -91,7 +92,7 @@ public class FoodService {
     @CacheEvict(value = "foodPages", allEntries = true)
     public FoodResponse update(Long id, FoodRequest request) {
         log.debug("Updating Food By Id: {}", id);
-        Long currentUserId = userService.getCurrentUserId();
+        UUID currentUserId = userService.getCurrentUserId();
         Food food = foodReadService.findByIdOrThrow(id, currentUserId);
         FoodMapper.INSTANCE.updateEntity(request, food);
         if (request.foodTypeId() != null) {
@@ -110,7 +111,7 @@ public class FoodService {
     @CacheEvict(value = "foodPages", allEntries = true)
     public void deleteById(Long id) {
         log.debug("Deleting Food By Id: {}", id);
-        Long currentUserId = userService.getCurrentUserId();
+        UUID currentUserId = userService.getCurrentUserId();
         Food food = foodReadService.findByIdOrThrow(id, currentUserId);
         canEditOrThrow(currentUserId, food.getUser() != null ? food.getUser().getUserId() : null);
         foodRepository.delete(food);
@@ -136,7 +137,7 @@ public class FoodService {
         }
     }
 
-    private void canEditOrThrow(@NotNull Long currentUserId, @Nullable Long resourceUserId) {
+    private void canEditOrThrow(@NotNull UUID currentUserId, @Nullable UUID resourceUserId) {
         if (!currentUserId.equals(resourceUserId)) {
             throw new CannotEditResourceException(ApiResponses.UNOWNED_RESOURCE_RESPONSE);
         }
