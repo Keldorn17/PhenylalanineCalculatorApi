@@ -1,6 +1,14 @@
 {
   "realm": "phe-dev",
+  "displayName": "PheSimple",
   "enabled": true,
+  "loginTheme": "phesimple",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "hu",
+    "en"
+  ],
+  "defaultLocale": "hu",
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
   "loginWithEmailAllowed": true,
@@ -29,6 +37,8 @@
     {
       "clientId": "phe-frontend",
       "name": "Phenylalanine Calculator Frontend (Dev)",
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "http://localhost:4200",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": true,
@@ -95,6 +105,17 @@
           "view-users"
         ]
       }
+    }
+  ],
+  "requiredActions": [
+    {
+      "alias": "TERMS_AND_CONDITIONS",
+      "name": "Terms and Conditions",
+      "providerId": "TERMS_AND_CONDITIONS",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
     }
   ]
 }

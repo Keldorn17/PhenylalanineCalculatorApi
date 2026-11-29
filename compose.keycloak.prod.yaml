@@ -37,6 +37,8 @@ services:
     ports:
       - "${KEYCLOAK_PRIVATE_IP}:8080:8080"
       - "127.0.0.1:9000:9000"
+    volumes:
+      - ./themes/phesimple:/opt/keycloak/themes/phesimple:ro
     depends_on:
       postgres:
         condition: service_healthy

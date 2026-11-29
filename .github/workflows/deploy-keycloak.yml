@@ -47,8 +47,9 @@ jobs:
           chmod 600 ~/.ssh/id_key
           ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts 2>/dev/null
 
-          ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" "mkdir -p ~/keycloak"
+          ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" "mkdir -p ~/keycloak/themes && rm -rf ~/keycloak/themes/phesimple"
           scp -i ~/.ssh/id_key compose.keycloak.prod.yaml "$OCI_USERNAME@$OCI_HOST:~/keycloak/compose.yaml"
+          scp -i ~/.ssh/id_key -r docker/keycloak/themes/phesimple "$OCI_USERNAME@$OCI_HOST:~/keycloak/themes/phesimple"
 
           ssh -i ~/.ssh/id_key "$OCI_USERNAME@$OCI_HOST" \
             "OCI_SECRET_BUNDLE_OCID='$OCI_SECRET_BUNDLE_OCID' TARGET_SERVICE='$TARGET_SERVICE' KEYCLOAK_TAG='$KEYCLOAK_TAG' FORCE_RECREATE='$FORCE_RECREATE' bash -s" << 'EOF'
