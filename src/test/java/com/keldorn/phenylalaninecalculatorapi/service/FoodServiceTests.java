@@ -218,6 +218,53 @@ class FoodServiceTests {
     }
 
     @Test
+    void save_shouldPersistMacrosAndIngredientFlags() {
+        FoodRequest request = FoodRequest.builder()
+                .name("Diet Jelly")
+                .protein(BigDecimal.valueOf(2.00))
+                .calories(BigDecimal.valueOf(15.00))
+                .phenylalanine(BigDecimal.valueOf(50.00))
+                .fat(BigDecimal.valueOf(0.50))
+                .saturatedFat(BigDecimal.valueOf(0.10))
+                .carbohydrates(BigDecimal.valueOf(3.20))
+                .sugars(BigDecimal.valueOf(0.00))
+                .fiber(BigDecimal.valueOf(0.40))
+                .salt(BigDecimal.valueOf(0.12))
+                .sodium(BigDecimal.valueOf(48.00))
+                .containsAspartame(true)
+                .containsGelatin(true)
+                .build();
+        when(userService.getCurrentUserReference()).thenReturn(TestEntityFactory.user());
+        when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
+        when(foodRepository.save(any(Food.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        FoodResponse response = foodService.save(request);
+
+        ArgumentCaptor<Food> captor = ArgumentCaptor.forClass(Food.class);
+        verify(foodRepository).save(captor.capture());
+        Food savedFood = captor.getValue();
+        Assertions.assertThat(savedFood.getFat()).isEqualByComparingTo(BigDecimal.valueOf(0.50));
+        Assertions.assertThat(savedFood.getSaturatedFat()).isEqualByComparingTo(BigDecimal.valueOf(0.10));
+        Assertions.assertThat(savedFood.getCarbohydrates()).isEqualByComparingTo(BigDecimal.valueOf(3.20));
+        Assertions.assertThat(savedFood.getSugars()).isEqualByComparingTo(BigDecimal.valueOf(0.00));
+        Assertions.assertThat(savedFood.getFiber()).isEqualByComparingTo(BigDecimal.valueOf(0.40));
+        Assertions.assertThat(savedFood.getSalt()).isEqualByComparingTo(BigDecimal.valueOf(0.12));
+        Assertions.assertThat(savedFood.getSodium()).isEqualByComparingTo(BigDecimal.valueOf(48.00));
+        Assertions.assertThat(savedFood.isContainsAspartame()).isTrue();
+        Assertions.assertThat(savedFood.isContainsGelatin()).isTrue();
+
+        Assertions.assertThat(response.fat()).isEqualByComparingTo(BigDecimal.valueOf(0.50));
+        Assertions.assertThat(response.saturatedFat()).isEqualByComparingTo(BigDecimal.valueOf(0.10));
+        Assertions.assertThat(response.carbohydrates()).isEqualByComparingTo(BigDecimal.valueOf(3.20));
+        Assertions.assertThat(response.sugars()).isEqualByComparingTo(BigDecimal.valueOf(0.00));
+        Assertions.assertThat(response.fiber()).isEqualByComparingTo(BigDecimal.valueOf(0.40));
+        Assertions.assertThat(response.salt()).isEqualByComparingTo(BigDecimal.valueOf(0.12));
+        Assertions.assertThat(response.sodium()).isEqualByComparingTo(BigDecimal.valueOf(48.00));
+        Assertions.assertThat(response.containsAspartame()).isTrue();
+        Assertions.assertThat(response.containsGelatin()).isTrue();
+    }
+
+    @Test
     void deleteById_shouldThrowExceptionAndSaveNothing_whenResourceNotFound() {
         when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID))
@@ -233,9 +280,18 @@ class FoodServiceTests {
         Assertions.assertThat(response.calories()).isEqualByComparingTo(food.getCalories());
         Assertions.assertThat(response.phenylalanine()).isEqualByComparingTo(food.getPhenylalanine());
         Assertions.assertThat(response.protein()).isEqualByComparingTo(food.getProtein());
+        Assertions.assertThat(response.fat()).isEqualTo(food.getFat());
+        Assertions.assertThat(response.saturatedFat()).isEqualTo(food.getSaturatedFat());
+        Assertions.assertThat(response.carbohydrates()).isEqualTo(food.getCarbohydrates());
+        Assertions.assertThat(response.sugars()).isEqualTo(food.getSugars());
+        Assertions.assertThat(response.fiber()).isEqualTo(food.getFiber());
+        Assertions.assertThat(response.salt()).isEqualTo(food.getSalt());
+        Assertions.assertThat(response.sodium()).isEqualTo(food.getSodium());
         Assertions.assertThat(response.multiplier()).isEqualTo(food.getFoodType().getMultiplier());
         Assertions.assertThat(response.foodTypeName()).isEqualTo(food.getFoodType().getName());
         Assertions.assertThat(response.isPrivate()).isEqualTo(food.isPrivate());
+        Assertions.assertThat(response.containsAspartame()).isEqualTo(food.isContainsAspartame());
+        Assertions.assertThat(response.containsGelatin()).isEqualTo(food.isContainsGelatin());
     }
 
 }

@@ -68,7 +68,9 @@ public class FoodController {
     @Operation(
             summary = "Retrieves all food entries",
             description = "Available RSQL properties: id, name, protein, calories, phenylalanine, " +
-                    "foodTypeName, foodTypeMultiplier, username, isPrivate, own (query only).",
+                    "fat, saturatedFat, carbohydrates, sugars, fiber, salt, sodium, " +
+                    "foodTypeName, foodTypeMultiplier, isPrivate, containsAspartame, containsGelatin, " +
+                    "own (query only).",
             responses = {
                     @ApiResponse(
                             responseCode = SwaggerResponseCodes.OK,

@@ -36,14 +36,23 @@ public class FoodQueryParamsUtil {
     );
 
     static {
+        PROPERTY_MAP.put("fat", "fat");
         PROPERTY_MAP.put("id", "id");
         PROPERTY_MAP.put("name", "name");
+        PROPERTY_MAP.put("salt", "salt");
+        PROPERTY_MAP.put("fiber", "fiber");
+        PROPERTY_MAP.put("sodium", "sodium");
+        PROPERTY_MAP.put("sugars", "sugars");
         PROPERTY_MAP.put("protein", "protein");
         PROPERTY_MAP.put("calories", "calories");
-        PROPERTY_MAP.put("phenylalanine", "phenylalanine");
-        PROPERTY_MAP.put("foodTypeName", "foodType.name");
-        PROPERTY_MAP.put("foodTypeMultiplier", "foodType.multiplier");
         PROPERTY_MAP.put("isPrivate", "isPrivate");
+        PROPERTY_MAP.put("saturatedFat", "saturatedFat");
+        PROPERTY_MAP.put("foodTypeName", "foodType.name");
+        PROPERTY_MAP.put("carbohydrates", "carbohydrates");
+        PROPERTY_MAP.put("phenylalanine", "phenylalanine");
+        PROPERTY_MAP.put("containsGelatin", "containsGelatin");
+        PROPERTY_MAP.put("containsAspartame", "containsAspartame");
+        PROPERTY_MAP.put("foodTypeMultiplier", "foodType.multiplier");
     }
 
     public static Specification<Food> createQuerySpecification(QueryRequest request, UUID currentUserId) {
