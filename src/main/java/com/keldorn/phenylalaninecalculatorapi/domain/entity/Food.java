@@ -56,6 +56,27 @@ public class Food {
     @Column(name = "phenylalanine", precision = 10, scale = 2)
     private BigDecimal phenylalanine;
 
+    @Column(name = "fat", precision = 10, scale = 2)
+    private BigDecimal fat;
+
+    @Column(name = "saturated_fat", precision = 10, scale = 2)
+    private BigDecimal saturatedFat;
+
+    @Column(name = "carbohydrates", precision = 10, scale = 2)
+    private BigDecimal carbohydrates;
+
+    @Column(name = "sugars", precision = 10, scale = 2)
+    private BigDecimal sugars;
+
+    @Column(name = "fiber", precision = 10, scale = 2)
+    private BigDecimal fiber;
+
+    @Column(name = "salt", precision = 10, scale = 2)
+    private BigDecimal salt;
+
+    @Column(name = "sodium", precision = 10, scale = 2)
+    private BigDecimal sodium;
+
     @Builder.Default
     @Column(name = "is_deleted", nullable = false)
     private boolean isDeleted = false;
@@ -63,6 +84,14 @@ public class Food {
     @Builder.Default
     @Column(name = "is_private", nullable = false)
     private boolean isPrivate = false;
+
+    @Builder.Default
+    @Column(name = "contains_aspartame", nullable = false)
+    private boolean containsAspartame = false;
+
+    @Builder.Default
+    @Column(name = "contains_gelatin", nullable = false)
+    private boolean containsGelatin = false;
 
     @CreatedDate
     @Column(name = "created_at")

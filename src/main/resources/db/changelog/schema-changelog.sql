@@ -67,3 +67,17 @@ CREATE TABLE food_consumption
 -- Adds composite index on (user_id, consumed_at) to optimize date-range queries
 -- rollback DROP INDEX idx_food_consumption_user_consumed_at ON food_consumption;
 CREATE INDEX idx_food_consumption_user_consumed_at ON food_consumption (user_id, consumed_at);
+
+-- changeset Patai Zoltan:add-macros-and-ingredient-flags-to-food
+-- Adds additional macronutrient columns and aspartame/gelatin indicator flags to food table
+-- rollback ALTER TABLE food DROP COLUMN fat, DROP COLUMN saturated_fat, DROP COLUMN carbohydrates, DROP COLUMN sugars, DROP COLUMN fiber, DROP COLUMN salt, DROP COLUMN sodium, DROP COLUMN contains_aspartame, DROP COLUMN contains_gelatin;
+ALTER TABLE food
+    ADD COLUMN fat                DECIMAL(10, 2) NULL,
+    ADD COLUMN saturated_fat      DECIMAL(10, 2) NULL,
+    ADD COLUMN carbohydrates      DECIMAL(10, 2) NULL,
+    ADD COLUMN sugars             DECIMAL(10, 2) NULL,
+    ADD COLUMN fiber              DECIMAL(10, 2) NULL,
+    ADD COLUMN salt               DECIMAL(10, 2) NULL,
+    ADD COLUMN sodium             DECIMAL(10, 2) NULL,
+    ADD COLUMN contains_aspartame BOOLEAN        NOT NULL DEFAULT FALSE,
+    ADD COLUMN contains_gelatin   BOOLEAN        NOT NULL DEFAULT FALSE;

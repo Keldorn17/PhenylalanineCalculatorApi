@@ -23,12 +23,12 @@ VALUES ('testFoodType', 10, true, '11111111-1111-1111-1111-111111111111');
 -- Loads food
 INSERT INTO food (name, protein, calories, user_id, food_type_id, phenylalanine, is_deleted, is_private)
 VALUES ('testFood', 10, 10, '11111111-1111-1111-1111-111111111111', 1, 10, false, false);
-INSERT INTO food (name, protein, calories, user_id, food_type_id, phenylalanine, is_deleted, is_private)
-VALUES ('apple', .26, 52, '11111111-1111-1111-1111-111111111111', 1, 2.60, false, false);
+INSERT INTO food (name, protein, calories, fat, saturated_fat, carbohydrates, sugars, fiber, salt, sodium, user_id, food_type_id, phenylalanine, is_deleted, is_private, contains_aspartame, contains_gelatin)
+VALUES ('apple', .26, 52, 0.17, 0.03, 13.81, 10.39, 2.40, 0.00, 1.00, '11111111-1111-1111-1111-111111111111', 1, 2.60, false, false, true, false);
 INSERT INTO food (name, protein, calories, user_id, food_type_id, phenylalanine, is_deleted, is_private)
 VALUES ('apple2', .26, 52, '11111111-1111-1111-1111-111111111111', 1, 2.60, true, false);
-INSERT INTO food (name, protein, calories, user_id, food_type_id, phenylalanine, is_deleted, is_private)
-VALUES ('apple3', .26, 52, '22222222-2222-2222-2222-222222222222', 1, 2.60, false, false);
+INSERT INTO food (name, protein, calories, fat, saturated_fat, carbohydrates, sugars, fiber, salt, sodium, user_id, food_type_id, phenylalanine, is_deleted, is_private, contains_aspartame, contains_gelatin)
+VALUES ('apple3', .26, 52, 5.00, 1.50, 60.00, 30.00, 4.00, 0.50, 200.00, '22222222-2222-2222-2222-222222222222', 1, 2.60, false, false, false, true);
 INSERT INTO food (name, protein, calories, user_id, food_type_id, phenylalanine, is_deleted, is_private)
 VALUES ('apple4', .26, 52, '22222222-2222-2222-2222-222222222222', 1, 2.60, false, true);
 

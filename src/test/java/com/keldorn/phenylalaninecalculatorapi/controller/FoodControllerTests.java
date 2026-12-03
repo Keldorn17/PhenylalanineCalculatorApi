@@ -15,6 +15,7 @@ import com.keldorn.phenylalaninecalculatorapi.exception.ResourceNotFoundExceptio
 import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 import com.keldorn.phenylalaninecalculatorapi.service.FoodService;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
@@ -227,6 +228,22 @@ class FoodControllerTests {
     }
 
     @Test
+    void postFood_shouldReturn400_whenNegativeMacroProvided() {
+        FoodRequest request = FoodRequest.builder()
+                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .fat(BigDecimal.valueOf(-1))
+                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                .build();
+        restTestClient.post()
+                .uri(ApiRoutes.FOOD_PATH)
+                .body(request)
+                .exchange()
+                .expectStatus().isBadRequest();
+    }
+
+    @Test
     void deleteById_shouldReturn404_whenResourceNotFound() {
         Long id = TestEntityFactory.DEFAULT_ID;
         doThrow(ResourceNotFoundException.class).when(foodService).deleteById(id);
@@ -243,13 +260,22 @@ class FoodControllerTests {
     private void doAssertionsChecksOnResponse(FoodResponse response, FoodResponse expectedResponse) {
         Assertions.assertThat(response).isNotNull();
         Assertions.assertThat(response.id()).isEqualTo(expectedResponse.id());
+        Assertions.assertThat(response.fat()).isEqualTo(expectedResponse.fat());
+        Assertions.assertThat(response.salt()).isEqualTo(expectedResponse.salt());
         Assertions.assertThat(response.name()).isEqualTo(expectedResponse.name());
+        Assertions.assertThat(response.fiber()).isEqualTo(expectedResponse.fiber());
+        Assertions.assertThat(response.sugars()).isEqualTo(expectedResponse.sugars());
+        Assertions.assertThat(response.sodium()).isEqualTo(expectedResponse.sodium());
+        Assertions.assertThat(response.isPrivate()).isEqualTo(expectedResponse.isPrivate());
         Assertions.assertThat(response.multiplier()).isEqualTo(expectedResponse.multiplier());
         Assertions.assertThat(response.foodTypeName()).isEqualTo(expectedResponse.foodTypeName());
+        Assertions.assertThat(response.saturatedFat()).isEqualTo(expectedResponse.saturatedFat());
         Assertions.assertThat(response.protein()).isEqualByComparingTo(expectedResponse.protein());
+        Assertions.assertThat(response.carbohydrates()).isEqualTo(expectedResponse.carbohydrates());
         Assertions.assertThat(response.calories()).isEqualByComparingTo(expectedResponse.calories());
+        Assertions.assertThat(response.containsGelatin()).isEqualTo(expectedResponse.containsGelatin());
+        Assertions.assertThat(response.containsAspartame()).isEqualTo(expectedResponse.containsAspartame());
         Assertions.assertThat(response.phenylalanine()).isEqualByComparingTo(expectedResponse.phenylalanine());
-        Assertions.assertThat(response.isPrivate()).isEqualTo(expectedResponse.isPrivate());
     }
 
 }

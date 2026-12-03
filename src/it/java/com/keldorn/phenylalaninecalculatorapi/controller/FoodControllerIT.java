@@ -289,6 +289,41 @@ class FoodControllerIT extends BaseIntegrationTest {
                                 List.of(),
                                 new PageResponse(20, 0, 0, 0))
                 ),
+                Arguments.of("Query for foods containing aspartame (containsAspartame==true)",
+                        null, null, "containsAspartame==true", null,
+                        HttpStatus.OK,
+                        new PagedFoodResponse(
+                                List.of(appleFoodResponse()),
+                                new PageResponse(20, 0, 1, 1))
+                ),
+                Arguments.of("Query for foods containing gelatin (containsGelatin==true)",
+                        null, null, "containsGelatin==true", null,
+                        HttpStatus.OK,
+                        new PagedFoodResponse(
+                                List.of(apple3FoodResponse()),
+                                new PageResponse(20, 0, 1, 1))
+                ),
+                Arguments.of("Query for foods without aspartame or gelatin",
+                        null, null, "containsAspartame==false;containsGelatin==false", null,
+                        HttpStatus.OK,
+                        new PagedFoodResponse(
+                                List.of(TestEntityFactory.foodResponse()),
+                                new PageResponse(20, 0, 1, 1))
+                ),
+                Arguments.of("Query by macro value (carbohydrates=gt=50)",
+                        null, null, "carbohydrates=gt=50", "carbohydrates,desc",
+                        HttpStatus.OK,
+                        new PagedFoodResponse(
+                                List.of(apple3FoodResponse()),
+                                new PageResponse(20, 0, 1, 1))
+                ),
+                Arguments.of("Query by fat range (fat=lt=1)",
+                        null, null, "fat=lt=1", null,
+                        HttpStatus.OK,
+                        new PagedFoodResponse(
+                                List.of(appleFoodResponse()),
+                                new PageResponse(20, 0, 1, 1))
+                ),
                 Arguments.of("Sort ids in descending order",
                         null, null, null, "id,desc",
                         HttpStatus.OK,
@@ -381,6 +416,53 @@ class FoodControllerIT extends BaseIntegrationTest {
                                 true,
                                 true)
                 ),
+                Arguments.of("Successful food creation with macros and ingredient flags",
+                        FoodRequest.builder()
+                                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .phenylalanine(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .fat(BigDecimal.valueOf(2.50))
+                                .saturatedFat(BigDecimal.valueOf(0.80))
+                                .carbohydrates(BigDecimal.valueOf(25.00))
+                                .sugars(BigDecimal.valueOf(10.00))
+                                .fiber(BigDecimal.valueOf(3.00))
+                                .salt(BigDecimal.valueOf(0.25))
+                                .sodium(BigDecimal.valueOf(100.00))
+                                .containsAspartame(true)
+                                .containsGelatin(true)
+                                .build(),
+                        HttpStatus.CREATED,
+                        FoodResponse.builder()
+                                .id(NEXT_AVAILABLE_FOOD_TYPE_ID)
+                                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .phenylalanine(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .fat(BigDecimal.valueOf(2.50))
+                                .saturatedFat(BigDecimal.valueOf(0.80))
+                                .carbohydrates(BigDecimal.valueOf(25.00))
+                                .sugars(BigDecimal.valueOf(10.00))
+                                .fiber(BigDecimal.valueOf(3.00))
+                                .salt(BigDecimal.valueOf(0.25))
+                                .sodium(BigDecimal.valueOf(100.00))
+                                .canEdit(true)
+                                .isPrivate(false)
+                                .containsAspartame(true)
+                                .containsGelatin(true)
+                                .build()
+                ),
+                Arguments.of("Negative macro value provided",
+                        FoodRequest.builder()
+                                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                                .fat(BigDecimal.valueOf(-1))
+                                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                                .build(),
+                        HttpStatus.BAD_REQUEST,
+                        error(HttpStatus.BAD_REQUEST, "fat: must be greater than or equal to 0")
+                ),
                 Arguments.of("Food name missing",
                         new FoodRequest(null,
                                 TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
@@ -472,6 +554,55 @@ class FoodControllerIT extends BaseIntegrationTest {
                                 true,
                                 true)
                 ),
+                Arguments.of("Successful update with macros and ingredient flags",
+                        TestEntityFactory.DEFAULT_ID,
+                        FoodRequest.builder()
+                                .name(UPDATE_NAME)
+                                .protein(UPDATE_BIGDECIMAL)
+                                .calories(UPDATE_BIGDECIMAL)
+                                .phenylalanine(UPDATE_BIGDECIMAL)
+                                .fat(BigDecimal.valueOf(3.20))
+                                .saturatedFat(BigDecimal.valueOf(1.10))
+                                .carbohydrates(BigDecimal.valueOf(18.50))
+                                .sugars(BigDecimal.valueOf(5.40))
+                                .fiber(BigDecimal.valueOf(2.10))
+                                .salt(BigDecimal.valueOf(0.40))
+                                .sodium(BigDecimal.valueOf(160.00))
+                                .containsAspartame(true)
+                                .containsGelatin(true)
+                                .build(),
+                        HttpStatus.OK,
+                        FoodResponse.builder()
+                                .id(TestEntityFactory.DEFAULT_ID)
+                                .name(UPDATE_NAME)
+                                .protein(UPDATE_BIGDECIMAL)
+                                .calories(UPDATE_BIGDECIMAL)
+                                .phenylalanine(UPDATE_BIGDECIMAL)
+                                .fat(BigDecimal.valueOf(3.20))
+                                .saturatedFat(BigDecimal.valueOf(1.10))
+                                .carbohydrates(BigDecimal.valueOf(18.50))
+                                .sugars(BigDecimal.valueOf(5.40))
+                                .fiber(BigDecimal.valueOf(2.10))
+                                .salt(BigDecimal.valueOf(0.40))
+                                .sodium(BigDecimal.valueOf(160.00))
+                                .canEdit(true)
+                                .isPrivate(false)
+                                .containsAspartame(true)
+                                .containsGelatin(true)
+                                .build()
+                ),
+                Arguments.of("Negative macro value provided",
+                        TestEntityFactory.DEFAULT_ID,
+                        FoodRequest.builder()
+                                .name(UPDATE_NAME)
+                                .protein(UPDATE_BIGDECIMAL)
+                                .calories(UPDATE_BIGDECIMAL)
+                                .fat(BigDecimal.valueOf(-1))
+                                .foodTypeId(UPDATE_FOOD_TYPE_ID)
+                                .build(),
+                        HttpStatus.BAD_REQUEST,
+                        error(HttpStatus.BAD_REQUEST, "fat: must be greater than or equal to 0")
+                ),
                 Arguments.of("Food name missing",
                         TestEntityFactory.DEFAULT_ID,
                         new FoodRequest(null, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, UPDATE_FOOD_TYPE_ID),
@@ -555,13 +686,49 @@ class FoodControllerIT extends BaseIntegrationTest {
     }
 
     private static FoodResponse appleFoodResponse() {
-        return new FoodResponse(2L, "apple", BigDecimal.valueOf(.26), BigDecimal.valueOf(52),
-                BigDecimal.valueOf(2.6), "testFoodType", 10, true, false);
+        return FoodResponse.builder()
+                .id(2L)
+                .name("apple")
+                .protein(BigDecimal.valueOf(.26))
+                .calories(BigDecimal.valueOf(52))
+                .phenylalanine(BigDecimal.valueOf(2.6))
+                .fat(BigDecimal.valueOf(0.17))
+                .saturatedFat(BigDecimal.valueOf(0.03))
+                .carbohydrates(BigDecimal.valueOf(13.81))
+                .sugars(BigDecimal.valueOf(10.39))
+                .fiber(BigDecimal.valueOf(2.40))
+                .salt(BigDecimal.ZERO)
+                .sodium(BigDecimal.valueOf(1.00))
+                .foodTypeName("testFoodType")
+                .multiplier(10)
+                .canEdit(true)
+                .isPrivate(false)
+                .containsAspartame(true)
+                .containsGelatin(false)
+                .build();
     }
 
     private static FoodResponse apple3FoodResponse() {
-        return new FoodResponse(4L, "apple3", BigDecimal.valueOf(.26), BigDecimal.valueOf(52),
-                BigDecimal.valueOf(2.6), "testFoodType", 10, false, false);
+        return FoodResponse.builder()
+                .id(4L)
+                .name("apple3")
+                .protein(BigDecimal.valueOf(.26))
+                .calories(BigDecimal.valueOf(52))
+                .phenylalanine(BigDecimal.valueOf(2.6))
+                .fat(BigDecimal.valueOf(5.00))
+                .saturatedFat(BigDecimal.valueOf(1.50))
+                .carbohydrates(BigDecimal.valueOf(60.00))
+                .sugars(BigDecimal.valueOf(30.00))
+                .fiber(BigDecimal.valueOf(4.00))
+                .salt(BigDecimal.valueOf(0.50))
+                .sodium(BigDecimal.valueOf(200.00))
+                .foodTypeName("testFoodType")
+                .multiplier(10)
+                .canEdit(false)
+                .isPrivate(false)
+                .containsAspartame(false)
+                .containsGelatin(true)
+                .build();
     }
 
 }
