@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 
 class FoodConsumptionControllerIT extends BaseIntegrationTest {
 
-    private static final Long NEW_FOOD_CONSUMPTION_ID = 2L;
+    private static final Long NEW_FOOD_CONSUMPTION_ID = 6L;
     private static final Long PRIVATE_FOOD_ID = 5L;
     private static final Long UNKNOWN_ID = 99L;
 

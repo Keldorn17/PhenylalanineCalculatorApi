@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Bad Request",
+  "details": "name: must not be blank",
+  "statusCode": 400
+}

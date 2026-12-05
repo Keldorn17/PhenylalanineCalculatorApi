@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Bad Request",
+  "details": "fat: must be greater than or equal to 0",
+  "statusCode": 400
+}

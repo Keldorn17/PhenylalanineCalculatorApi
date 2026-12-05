@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Unauthorized",
+  "details": "Full authentication is required to access this resource",
+  "statusCode": 401
+}

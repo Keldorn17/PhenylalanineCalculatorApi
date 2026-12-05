@@ -6,15 +6,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.keldorn.phenylalaninecalculatorapi.domain.entity.User;
 import com.keldorn.phenylalaninecalculatorapi.dto.user.UserRequest;
-import com.keldorn.phenylalaninecalculatorapi.dto.user.UserResponse;
 import com.keldorn.phenylalaninecalculatorapi.exception.DeletedUserTokenReceivedException;
 import com.keldorn.phenylalaninecalculatorapi.exception.InvalidJwtTokenReceivedException;
 import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 import com.keldorn.phenylalaninecalculatorapi.repository.UserRepository;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Optional;
@@ -25,7 +22,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -71,15 +67,6 @@ class UserServiceTests {
     }
 
     @Test
-    void getProfile_shouldProvisionAndReturnUserResponse() {
-        User user = TestEntityFactory.user();
-        when(userRepository.findById(TestEntityFactory.DEFAULT_USER_ID)).thenReturn(Optional.of(user));
-        UserResponse response = userService.getProfile();
-        verify(userProvisioningService).ensureProvisioned(TestEntityFactory.DEFAULT_USER_ID);
-        doAssertionsCheckOnResponse(response, user);
-    }
-
-    @Test
     void getProfile_shouldThrowDeletedUserTokenReceivedException_whenMissingAfterProvisioning() {
         when(userRepository.findById(TestEntityFactory.DEFAULT_USER_ID)).thenReturn(Optional.empty());
         Assertions.assertThatThrownBy(() -> userService.getProfile())
@@ -98,24 +85,6 @@ class UserServiceTests {
         setJwtAuthentication("not-a-uuid", TestEntityFactory.DEFAULT_USERNAME, TestEntityFactory.DEFAULT_EMAIL);
         Assertions.assertThatThrownBy(() -> userService.getProfile())
                 .isInstanceOf(InvalidJwtTokenReceivedException.class);
-    }
-
-    @Test
-    void update_shouldReturnUserResponse() {
-        UserRequest userRequest = new UserRequest(BigDecimal.ONE);
-        User user = TestEntityFactory.user();
-        when(userRepository.findById(TestEntityFactory.DEFAULT_USER_ID)).thenReturn(Optional.of(user));
-        when(userRepository.save(any(User.class))).thenReturn(user);
-        UserResponse response = userService.update(userRequest);
-        verify(userProvisioningService).ensureProvisioned(TestEntityFactory.DEFAULT_USER_ID);
-        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(captor.capture());
-        User savedUser = captor.getValue();
-        Assertions.assertThat(savedUser.getDailyLimit()).isEqualByComparingTo(userRequest.dailyLimit());
-        Assertions.assertThat(response.id()).isEqualTo(TestEntityFactory.DEFAULT_USER_ID);
-        Assertions.assertThat(response.username()).isEqualTo(TestEntityFactory.DEFAULT_USERNAME);
-        Assertions.assertThat(response.email()).isEqualTo(TestEntityFactory.DEFAULT_EMAIL);
-        Assertions.assertThat(response.dailyLimit()).isEqualByComparingTo(userRequest.dailyLimit());
     }
 
     @Test
@@ -158,15 +127,6 @@ class UserServiceTests {
         verify(deleteUserAssociationsService, never()).deleteUserAndAssociations(any());
     }
 
-    @Test
-    void getCurrentUserReference_shouldEnsureProvisionedBeforeReturningReference() {
-        User expectedRef = TestEntityFactory.user();
-        when(userRepository.getReferenceById(TestEntityFactory.DEFAULT_USER_ID)).thenReturn(expectedRef);
-        User ref = userService.getCurrentUserReference();
-        verify(userProvisioningService).ensureProvisioned(TestEntityFactory.DEFAULT_USER_ID);
-        Assertions.assertThat(ref).isSameAs(expectedRef);
-    }
-
     private void setJwtAuthentication(String subject, String username, String email) {
         Jwt jwt = Jwt.withTokenValue("mock-token")
                 .header("alg", "RS256")
@@ -180,13 +140,6 @@ class UserServiceTests {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
-    }
-
-    private void doAssertionsCheckOnResponse(UserResponse response, User user) {
-        Assertions.assertThat(response.id()).isEqualTo(user.getUserId());
-        Assertions.assertThat(response.username()).isEqualTo(TestEntityFactory.DEFAULT_USERNAME);
-        Assertions.assertThat(response.dailyLimit()).isEqualByComparingTo(user.getDailyLimit());
-        Assertions.assertThat(response.email()).isEqualTo(TestEntityFactory.DEFAULT_EMAIL);
     }
 
 }

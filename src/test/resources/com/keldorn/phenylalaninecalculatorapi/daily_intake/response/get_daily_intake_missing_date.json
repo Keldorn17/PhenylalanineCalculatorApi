@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Bad Request",
+  "details": "Required parameter is missing: date",
+  "statusCode": 400
+}

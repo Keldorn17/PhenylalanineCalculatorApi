@@ -1,13 +1,8 @@
 package com.keldorn.phenylalaninecalculatorapi.controller;
 
 import com.keldorn.phenylalaninecalculatorapi.BaseIntegrationTest;
-import com.keldorn.phenylalaninecalculatorapi.constant.ApiResponses;
 import com.keldorn.phenylalaninecalculatorapi.constant.ApiRoutes;
-import com.keldorn.phenylalaninecalculatorapi.dto.dailyintake.DailyIntakeResponse;
-import com.keldorn.phenylalaninecalculatorapi.dto.error.ErrorResponse;
-import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.stream.Stream;
@@ -21,6 +16,8 @@ import org.springframework.http.HttpStatus;
 class DailyIntakeControllerIT extends BaseIntegrationTest {
 
     private static final LocalDate REGISTERED_DATE = LocalDate.of(2026, Month.JANUARY, 1);
+    private static final LocalDate MULTI_ENTRY_DATE = LocalDate.of(2026, Month.FEBRUARY, 15);
+    private static final LocalDate SOFT_DELETED_FOOD_DATE = LocalDate.of(2026, Month.MARCH, 10);
     private static final LocalDate UNREGISTERED_DATE = LocalDate.of(2026, Month.APRIL, 3);
     private static final String MALFORMED_DATE = "malformed date";
 
@@ -29,9 +26,9 @@ class DailyIntakeControllerIT extends BaseIntegrationTest {
     void testGetDailyIntake(String description,
             String date,
             HttpStatus expectedStatus,
-            Object expectedResponse) {
+            String expectedResponsePath) {
         String token = getAccessToken();
-        var responseSpec = restTestClient.get()
+        restTestClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path(ApiRoutes.DAILY_INTAKE_PATH)
                         .queryParam("date", date)
@@ -39,26 +36,23 @@ class DailyIntakeControllerIT extends BaseIntegrationTest {
                 )
                 .headers(withBearer(token))
                 .exchange()
-                .expectStatus().isEqualTo(expectedStatus);
-        if (expectedStatus.is2xxSuccessful()) {
-            verifyResponse(responseSpec, (DailyIntakeResponse) expectedResponse);
-            return;
-        }
-        verifyResponse(responseSpec, (ErrorResponse) expectedResponse);
+                .expectStatus().isEqualTo(expectedStatus)
+                .expectBody(String.class)
+                .value(response -> assertJson(expectedResponsePath, response));
     }
 
     @Test
     void testGetDailyIntake_shouldReturn401FromSecurityLayer_whenTokenIsMissing() {
-        ErrorResponse expectedResponse = error(HttpStatus.UNAUTHORIZED, ApiResponses.AUTHENTICATION_REQUIRED_RESPONSE);
-        var responseSpec = restTestClient.get()
+        restTestClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path(ApiRoutes.DAILY_INTAKE_PATH)
                         .queryParam("date", REGISTERED_DATE)
                         .build()
                 )
                 .exchange()
-                .expectStatus().isUnauthorized();
-        verifyResponse(responseSpec, expectedResponse);
+                .expectStatus().isUnauthorized()
+                .expectBody(String.class)
+                .value(response -> assertJson("daily_intake/response/get_daily_intake_unauthorized.json", response));
     }
 
     private static Stream<Arguments> getDailyIntakeTestCases() {
@@ -66,22 +60,32 @@ class DailyIntakeControllerIT extends BaseIntegrationTest {
                 Arguments.of("Successful daily intake retrieval",
                         REGISTERED_DATE.toString(),
                         HttpStatus.OK,
-                        new DailyIntakeResponse(REGISTERED_DATE, TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE, BigDecimal.valueOf(400L))
+                        "daily_intake/response/get_daily_intake.json"
+                ),
+                Arguments.of("Successful daily intake retrieval with aggregated macros and ingredient warnings",
+                        MULTI_ENTRY_DATE.toString(),
+                        HttpStatus.OK,
+                        "daily_intake/response/get_daily_intake_with_macros_and_warnings.json"
+                ),
+                Arguments.of("Successful daily intake retrieval including soft-deleted food",
+                        SOFT_DELETED_FOOD_DATE.toString(),
+                        HttpStatus.OK,
+                        "daily_intake/response/get_daily_intake_soft_deleted_food.json"
                 ),
                 Arguments.of("Not found for specified day",
                         UNREGISTERED_DATE.toString(),
                         HttpStatus.OK,
-                        new DailyIntakeResponse(UNREGISTERED_DATE, BigDecimal.ZERO, BigDecimal.valueOf(400L))
+                        "daily_intake/response/get_daily_intake_empty_day.json"
                 ),
                 Arguments.of("Malformed Date received",
                         MALFORMED_DATE,
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.MALFORMED_RESPONSE)
+                        "daily_intake/response/get_daily_intake_malformed_date.json"
                 ),
                 Arguments.of("Missing Date parameter",
                         null,
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.REQUIRED_MISSING_RESPONSE.formatted("date"))
+                        "daily_intake/response/get_daily_intake_missing_date.json"
                 )
         );
     }

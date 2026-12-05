@@ -1,0 +1,20 @@
+{
+  "id": 6,
+  "name": "testFood",
+  "protein": 10.0,
+  "calories": 10.0,
+  "phenylalanine": 10.0,
+  "fat": 2.5,
+  "saturatedFat": 0.8,
+  "carbohydrates": 25.0,
+  "sugars": 10.0,
+  "fiber": 3.0,
+  "salt": 0.25,
+  "sodium": 100.0,
+  "foodTypeName": null,
+  "multiplier": null,
+  "canEdit": true,
+  "isPrivate": false,
+  "containsAspartame": true,
+  "containsGelatin": true
+}

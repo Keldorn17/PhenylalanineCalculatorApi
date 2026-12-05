@@ -2,62 +2,48 @@ package com.keldorn.phenylalaninecalculatorapi.controller;
 
 import com.keldorn.phenylalaninecalculatorapi.BaseIntegrationTest;
 import com.keldorn.phenylalaninecalculatorapi.annotation.DirtyTest;
-import com.keldorn.phenylalaninecalculatorapi.constant.ApiResponses;
 import com.keldorn.phenylalaninecalculatorapi.constant.ApiRoutes;
-import com.keldorn.phenylalaninecalculatorapi.dto.error.ErrorResponse;
-import com.keldorn.phenylalaninecalculatorapi.dto.food.FoodRequest;
-import com.keldorn.phenylalaninecalculatorapi.dto.food.FoodResponse;
-import com.keldorn.phenylalaninecalculatorapi.dto.food.PagedFoodResponse;
-import com.keldorn.phenylalaninecalculatorapi.dto.page.PageResponse;
 import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 
 class FoodControllerIT extends BaseIntegrationTest {
 
     private static final Long PRIVATE_FOOD_ID = 5L;
     private static final Long UNKNOWN_ID = 99L;
-    private static final Long UPDATE_FOOD_TYPE_ID = 2L;
-    private static final String UPDATE_NAME = "updateName";
-    private static final Long NEXT_AVAILABLE_FOOD_TYPE_ID = 6L;
-    private static final Long NEXT_NEXT_AVAILABLE_FOOD_TYPE_ID = 6L;
-    private static final BigDecimal UPDATE_BIGDECIMAL = BigDecimal.ONE;
+    private static final Long NEXT_AVAILABLE_FOOD_ID = 6L;
 
     @MethodSource("getByIdTestCases")
     @ParameterizedTest(name = "{index} - {0}")
     void testGetById(String description,
             Long foodId,
             HttpStatus expectedStatus,
-            Object expectedResponse) {
-        var responseSpec = restTestClient.get()
+            String expectedResponsePath) {
+        restTestClient.get()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, foodId))
                 .headers(withBearer(getAccessToken()))
                 .exchange()
-                .expectStatus().isEqualTo(expectedStatus);
-        if (expectedStatus.is2xxSuccessful()) {
-            verifyResponse(responseSpec, (FoodResponse) expectedResponse);
-            return;
-        }
-        verifyResponse(responseSpec, (ErrorResponse) expectedResponse);
+                .expectStatus().isEqualTo(expectedStatus)
+                .expectBody(String.class)
+                .value(response -> assertJson(expectedResponsePath, response));
     }
 
     @Test
     void testGetById_shouldReturn401FromSecurityLayer_whenTokenIsMissing() {
-        ErrorResponse expectedResponse = error(HttpStatus.UNAUTHORIZED, ApiResponses.AUTHENTICATION_REQUIRED_RESPONSE);
-        var responseSpec = restTestClient.get()
+        restTestClient.get()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, TestEntityFactory.DEFAULT_ID))
                 .exchange()
-                .expectStatus().isUnauthorized();
-        verifyResponse(responseSpec, expectedResponse);
+                .expectStatus().isUnauthorized()
+                .expectBody(String.class)
+                .value(response -> assertJson("food/response/error_unauthorized.json", response));
     }
 
     @MethodSource("getAllTestCases")
@@ -68,17 +54,14 @@ class FoodControllerIT extends BaseIntegrationTest {
             String query,
             String sort,
             HttpStatus expectedStatus,
-            Object expectedResponse) {
-        var responseSpec = restTestClient.get()
+            String expectedResponsePath) {
+        restTestClient.get()
                 .uri(path(ApiRoutes.FOOD_PATH, pageNumber, pageSize, sort, query))
                 .headers(withBearer(getAccessToken()))
                 .exchange()
-                .expectStatus().isEqualTo(expectedStatus);
-        if (expectedStatus.is2xxSuccessful()) {
-            verifyResponse(responseSpec, (PagedFoodResponse) expectedResponse);
-            return;
-        }
-        verifyResponse(responseSpec, (ErrorResponse) expectedResponse);
+                .expectStatus().isEqualTo(expectedStatus)
+                .expectBody(String.class)
+                .value(response -> assertJson(expectedResponsePath, response));
     }
 
     @Test
@@ -86,74 +69,58 @@ class FoodControllerIT extends BaseIntegrationTest {
     void testGetAll_shouldMatchNameOrFoodTypeName_whenFoodTypeIsNull() {
         String accessToken = getAccessToken();
         String foodName = "NoTypeTestFood";
-        FoodRequest createRequest = new FoodRequest(foodName,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null);
         restTestClient.post()
                 .uri(ApiRoutes.FOOD_PATH)
-                .body(createRequest)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(loadText("food/request/post_food_no_type_search.json"))
                 .headers(withBearer(accessToken))
                 .exchange()
                 .expectStatus().isCreated();
         String query = "name=ilike='%s' or foodTypeName=ilike='%s'".formatted(foodName, foodName);
-        var responseSpec = restTestClient.get()
+        restTestClient.get()
                 .uri(path(ApiRoutes.FOOD_PATH, null, null, null, query))
                 .headers(withBearer(accessToken))
                 .exchange()
-                .expectStatus().isOk();
-        PagedFoodResponse expected = new PagedFoodResponse(
-                List.of(new FoodResponse(NEXT_AVAILABLE_FOOD_TYPE_ID,
-                        foodName,
-                        TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                        TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                        TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                        null,
-                        null,
-                        true,
-                        false)),
-                new PageResponse(20, 0, 1, 1));
-        verifyResponse(responseSpec, expected);
+                .expectStatus().isOk()
+                .expectBody(String.class)
+                .value(response -> assertJson("food/response/get_all_foods_no_type_search.json", response));
     }
 
     @DirtyTest
     @MethodSource("postFoodTestCases")
     @ParameterizedTest(name = "{index} - {0}")
     void testPostFood(String description,
-            FoodRequest request,
+            String requestPath,
             HttpStatus expectedStatus,
-            Object expectedResponse) {
+            String expectedLocation,
+            String expectedResponsePath) {
         var responseSpec = restTestClient.post()
                 .uri(ApiRoutes.FOOD_PATH)
-                .body(request)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(loadText(requestPath))
                 .headers(withBearer(getAccessToken()))
                 .exchange()
                 .expectStatus().isEqualTo(expectedStatus);
-        if (expectedStatus.is2xxSuccessful()) {
-            verifyResponse(responseSpec, (FoodResponse) expectedResponse);
-            responseSpec.expectHeader().location(String.valueOf(path(ApiRoutes.FOOD_PATH_BY_ID,
-                    NEXT_AVAILABLE_FOOD_TYPE_ID)));
-            return;
+        if (expectedLocation == null) {
+            responseSpec.expectHeader().doesNotExist(HttpHeaders.LOCATION);
+        } else {
+            responseSpec.expectHeader().location(expectedLocation);
         }
-        verifyResponse(responseSpec, (ErrorResponse) expectedResponse);
+        responseSpec.expectBody(String.class)
+                .value(response -> assertJson(expectedResponsePath, response));
     }
 
     @Test
     @DirtyTest
     void testPostFood_shouldReturn401FromSecurityLayer_whenTokenIsMissing() {
-        FoodRequest request = new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null,
-                TestEntityFactory.DEFAULT_ID);
-        ErrorResponse expectedResponse = error(HttpStatus.UNAUTHORIZED, ApiResponses.AUTHENTICATION_REQUIRED_RESPONSE);
-        var responseSpec = restTestClient.post()
+        restTestClient.post()
                 .uri(ApiRoutes.FOOD_PATH)
-                .body(request)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(loadText("food/request/post_food.json"))
                 .exchange()
-                .expectStatus().isUnauthorized();
-        verifyResponse(responseSpec, expectedResponse);
+                .expectStatus().isUnauthorized()
+                .expectBody(String.class)
+                .value(response -> assertJson("food/response/error_unauthorized.json", response));
     }
 
     @DirtyTest
@@ -161,33 +128,30 @@ class FoodControllerIT extends BaseIntegrationTest {
     @ParameterizedTest(name = "{index} - {0}")
     void testPutFood(String description,
             Long foodId,
-            FoodRequest request,
+            String requestPath,
             HttpStatus expectedStatus,
-            Object expectedResponse) {
-        var responseSpec = restTestClient.put()
+            String expectedResponsePath) {
+        restTestClient.put()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, foodId))
-                .body(request)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(loadText(requestPath))
                 .headers(withBearer(getAccessToken()))
                 .exchange()
-                .expectStatus().isEqualTo(expectedStatus);
-        if (expectedStatus.is2xxSuccessful()) {
-            verifyResponse(responseSpec, (FoodResponse) expectedResponse);
-            return;
-        }
-        verifyResponse(responseSpec, (ErrorResponse) expectedResponse);
+                .expectStatus().isEqualTo(expectedStatus)
+                .expectBody(String.class)
+                .value(response -> assertJson(expectedResponsePath, response));
     }
 
     @Test
     void testPutFood_shouldReturn401FromSecurityLayer_whenTokenIsMissing() {
-        FoodRequest request =
-                new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, UPDATE_FOOD_TYPE_ID);
-        ErrorResponse expectedResponse = error(HttpStatus.UNAUTHORIZED, ApiResponses.AUTHENTICATION_REQUIRED_RESPONSE);
-        var responseSpec = restTestClient.put()
-                .uri(path(ApiRoutes.FOOD_PATH_BY_ID, 1L))
-                .body(request)
+        restTestClient.put()
+                .uri(path(ApiRoutes.FOOD_PATH_BY_ID, TestEntityFactory.DEFAULT_ID))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(loadText("food/request/put_food.json"))
                 .exchange()
-                .expectStatus().isUnauthorized();
-        verifyResponse(responseSpec, expectedResponse);
+                .expectStatus().isUnauthorized()
+                .expectBody(String.class)
+                .value(response -> assertJson("food/response/error_unauthorized.json", response));
     }
 
     @DirtyTest
@@ -196,23 +160,24 @@ class FoodControllerIT extends BaseIntegrationTest {
     void testDeleteById(String description,
             Long foodId,
             HttpStatus expectedStatus,
-            Object expectedResponse) {
-        var responseSpec = restTestClient.delete()
+            String expectedResponsePath) {
+        restTestClient.delete()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, foodId))
                 .headers(withBearer(getAccessToken()))
                 .exchange()
-                .expectStatus().isEqualTo(expectedStatus);
-        verifyResponse(responseSpec, (ErrorResponse) expectedResponse);
+                .expectStatus().isEqualTo(expectedStatus)
+                .expectBody(String.class)
+                .value(response -> assertJson(expectedResponsePath, response));
     }
 
     @Test
     void testDeleteById_shouldReturn401FromSecurityLayer_whenTokenIsMissing() {
-        ErrorResponse expectedResponse = error(HttpStatus.UNAUTHORIZED, ApiResponses.AUTHENTICATION_REQUIRED_RESPONSE);
-        var responseSpec = restTestClient.delete()
+        restTestClient.delete()
                 .uri(path(ApiRoutes.FOOD_PATH_BY_ID, TestEntityFactory.DEFAULT_ID))
                 .exchange()
-                .expectStatus().isUnauthorized();
-        verifyResponse(responseSpec, expectedResponse);
+                .expectStatus().isUnauthorized()
+                .expectBody(String.class)
+                .value(response -> assertJson("food/response/error_unauthorized.json", response));
     }
 
     private static Stream<Arguments> getByIdTestCases() {
@@ -220,17 +185,17 @@ class FoodControllerIT extends BaseIntegrationTest {
                 Arguments.of("Successful food retrieval",
                         TestEntityFactory.DEFAULT_ID,
                         HttpStatus.OK,
-                        TestEntityFactory.foodResponse()
+                        "food/response/get_food_by_id.json"
                 ),
                 Arguments.of("Food not found by id",
                         UNKNOWN_ID,
                         HttpStatus.NOT_FOUND,
-                        error(HttpStatus.NOT_FOUND, ApiResponses.RESOURCE_NOT_FOUND_RESPONSE)
+                        "food/response/error_not_found.json"
                 ),
                 Arguments.of("Private food of another user not found by id",
                         PRIVATE_FOOD_ID,
                         HttpStatus.NOT_FOUND,
-                        error(HttpStatus.NOT_FOUND, ApiResponses.RESOURCE_NOT_FOUND_RESPONSE)
+                        "food/response/error_not_found.json"
                 )
         );
     }
@@ -240,275 +205,173 @@ class FoodControllerIT extends BaseIntegrationTest {
                 Arguments.of("Successful get all food",
                         null, null, null, null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(appleFoodResponse(), apple3FoodResponse(), TestEntityFactory.foodResponse()),
-                                new PageResponse(20, 0, 3, 1))
+                        "food/response/get_all_foods.json"
                 ),
                 Arguments.of("Successful get all food with page size of 3",
                         null, 3, null, null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(appleFoodResponse(), apple3FoodResponse(), TestEntityFactory.foodResponse()),
-                                new PageResponse(3, 0, 3, 1))
+                        "food/response/get_all_foods_size_3.json"
                 ),
                 Arguments.of("Successful get all food with page size of 1 and page number of 2",
                         2, 1, null, null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(TestEntityFactory.foodResponse()),
-                                new PageResponse(1, 2, 3, 3))
+                        "food/response/get_all_foods_page_2_size_1.json"
                 ),
                 Arguments.of("Query unknown name should return empty object",
                         null, null, "name==\"unknown\"", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(List.of(), new PageResponse(20, 0, 0, 0))
+                        "food/response/get_all_foods_empty.json"
                 ),
                 Arguments.of("Query for apple",
                         null, null, "name==\"apple\"", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(List.of(appleFoodResponse()), new PageResponse(20, 0, 1, 1))
+                        "food/response/get_all_foods_apple.json"
                 ),
                 Arguments.of("Query for own foods (own==true)",
                         null, null, "own==true", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(appleFoodResponse(), TestEntityFactory.foodResponse()),
-                                new PageResponse(20, 0, 2, 1))
+                        "food/response/get_all_foods_own.json"
                 ),
                 Arguments.of("Query for non-own foods (own==false)",
                         null, null, "own==false", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(apple3FoodResponse()),
-                                new PageResponse(20, 0, 1, 1))
+                        "food/response/get_all_foods_apple3.json"
                 ),
                 Arguments.of("Query for private foods (isPrivate==true)",
                         null, null, "isPrivate==true", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(),
-                                new PageResponse(20, 0, 0, 0))
+                        "food/response/get_all_foods_empty.json"
                 ),
                 Arguments.of("Query for foods containing aspartame (containsAspartame==true)",
                         null, null, "containsAspartame==true", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(appleFoodResponse()),
-                                new PageResponse(20, 0, 1, 1))
+                        "food/response/get_all_foods_apple.json"
                 ),
                 Arguments.of("Query for foods containing gelatin (containsGelatin==true)",
                         null, null, "containsGelatin==true", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(apple3FoodResponse()),
-                                new PageResponse(20, 0, 1, 1))
+                        "food/response/get_all_foods_apple3.json"
                 ),
                 Arguments.of("Query for foods without aspartame or gelatin",
                         null, null, "containsAspartame==false;containsGelatin==false", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(TestEntityFactory.foodResponse()),
-                                new PageResponse(20, 0, 1, 1))
+                        "food/response/get_all_foods_test_food.json"
                 ),
                 Arguments.of("Query by macro value (carbohydrates=gt=50)",
                         null, null, "carbohydrates=gt=50", "carbohydrates,desc",
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(apple3FoodResponse()),
-                                new PageResponse(20, 0, 1, 1))
+                        "food/response/get_all_foods_apple3.json"
                 ),
                 Arguments.of("Query by fat range (fat=lt=1)",
                         null, null, "fat=lt=1", null,
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(appleFoodResponse()),
-                                new PageResponse(20, 0, 1, 1))
+                        "food/response/get_all_foods_apple.json"
                 ),
                 Arguments.of("Sort ids in descending order",
                         null, null, null, "id,desc",
                         HttpStatus.OK,
-                        new PagedFoodResponse(
-                                List.of(apple3FoodResponse(), appleFoodResponse(), TestEntityFactory.foodResponse()),
-                                new PageResponse(20, 0, 3, 1))
+                        "food/response/get_all_foods_id_desc.json"
                 ),
                 Arguments.of("Invalid rsql query provided",
                         null, null, "invalid==\"apple\"", null,
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.INVALID_RSQL_RESPONSE)
+                        "food/response/error_invalid_rsql.json"
                 ),
                 Arguments.of("Invalid own query argument provided",
                         null, null, "own==\"invalid\"", null,
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.INVALID_RSQL_RESPONSE)
+                        "food/response/error_invalid_rsql.json"
                 ),
                 Arguments.of("Syntax error in provided rsql query",
                         null, null, "name LIKE \"apple\"", null,
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.INVALID_RSQL_RESPONSE)
+                        "food/response/error_invalid_rsql.json"
                 ),
                 Arguments.of("Invalid rsql sort provided",
                         null, null, null, "invalid,desc",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.INVALID_RSQL_RESPONSE)
+                        "food/response/error_invalid_rsql.json"
                 ),
                 Arguments.of("Syntax error in provided rsql sort",
                         null, null, null, "invalid desc",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.INVALID_RSQL_RESPONSE)
+                        "food/response/error_invalid_rsql.json"
                 ),
                 Arguments.of("Invalid page size",
                         null, -1, null, null,
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.DEFAULT_RESPONSE)
+                        "food/response/error_invalid_params.json"
                 ),
                 Arguments.of("Invalid page number",
                         -1, null, null, null,
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.DEFAULT_RESPONSE)
+                        "food/response/error_invalid_params.json"
                 )
         );
     }
 
     private static Stream<Arguments> postFoodTestCases() {
+        String createdLocation = ApiRoutes.FOOD_PATH + "/" + NEXT_AVAILABLE_FOOD_ID;
         return Stream.of(
                 Arguments.of("Successful food creation",
-                        new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                TestEntityFactory.DEFAULT_ID),
+                        "food/request/post_food.json",
                         HttpStatus.CREATED,
-                        foodResponse(NEXT_AVAILABLE_FOOD_TYPE_ID,
-                                BigDecimal.valueOf(100L).setScale(4, RoundingMode.HALF_UP))
+                        createdLocation,
+                        "food/response/post_food.json"
                 ),
                 Arguments.of("Successful food creation without food type",
-                        new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null),
+                        "food/request/post_food_without_type.json",
                         HttpStatus.CREATED,
-                        new FoodResponse(NEXT_NEXT_AVAILABLE_FOOD_TYPE_ID,
-                                TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                null,
-                                true,
-                                false)
+                        createdLocation,
+                        "food/response/post_food_without_type.json"
                 ),
                 Arguments.of("Successful private food creation",
-                        new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                TestEntityFactory.DEFAULT_ID,
-                                true),
+                        "food/request/post_food_private.json",
                         HttpStatus.CREATED,
-                        new FoodResponse(NEXT_AVAILABLE_FOOD_TYPE_ID,
-                                TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                BigDecimal.valueOf(100L).setScale(4, RoundingMode.HALF_UP),
-                                TestEntityFactory.DEFAULT_FOOD_TYPE_NAME,
-                                TestEntityFactory.DEFAULT_INTEGER_VALUE,
-                                true,
-                                true)
+                        createdLocation,
+                        "food/response/post_food_private.json"
                 ),
                 Arguments.of("Successful food creation with macros and ingredient flags",
-                        FoodRequest.builder()
-                                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
-                                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .phenylalanine(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .fat(BigDecimal.valueOf(2.50))
-                                .saturatedFat(BigDecimal.valueOf(0.80))
-                                .carbohydrates(BigDecimal.valueOf(25.00))
-                                .sugars(BigDecimal.valueOf(10.00))
-                                .fiber(BigDecimal.valueOf(3.00))
-                                .salt(BigDecimal.valueOf(0.25))
-                                .sodium(BigDecimal.valueOf(100.00))
-                                .containsAspartame(true)
-                                .containsGelatin(true)
-                                .build(),
+                        "food/request/post_food_with_macros.json",
                         HttpStatus.CREATED,
-                        FoodResponse.builder()
-                                .id(NEXT_AVAILABLE_FOOD_TYPE_ID)
-                                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
-                                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .phenylalanine(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .fat(BigDecimal.valueOf(2.50))
-                                .saturatedFat(BigDecimal.valueOf(0.80))
-                                .carbohydrates(BigDecimal.valueOf(25.00))
-                                .sugars(BigDecimal.valueOf(10.00))
-                                .fiber(BigDecimal.valueOf(3.00))
-                                .salt(BigDecimal.valueOf(0.25))
-                                .sodium(BigDecimal.valueOf(100.00))
-                                .canEdit(true)
-                                .isPrivate(false)
-                                .containsAspartame(true)
-                                .containsGelatin(true)
-                                .build()
+                        createdLocation,
+                        "food/response/post_food_with_macros.json"
                 ),
                 Arguments.of("Negative macro value provided",
-                        FoodRequest.builder()
-                                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
-                                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
-                                .fat(BigDecimal.valueOf(-1))
-                                .foodTypeId(TestEntityFactory.DEFAULT_ID)
-                                .build(),
+                        "food/request/post_food_negative_fat.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, "fat: must be greater than or equal to 0")
+                        null,
+                        "food/response/error_negative_fat.json"
                 ),
                 Arguments.of("Food name missing",
-                        new FoodRequest(null,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                TestEntityFactory.DEFAULT_ID),
+                        "food/request/post_food_missing_name.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.MUST_NOT_BE_BLANK_RESPONSE.formatted("name"))
+                        null,
+                        "food/response/error_missing_name.json"
                 ),
                 Arguments.of("Food protein missing",
-                        new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                                null,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                TestEntityFactory.DEFAULT_ID),
+                        "food/request/post_food_missing_protein.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST,
-                                ApiResponses.MUST_NOT_BE_NULL_RESPONSE.formatted("protein"))
+                        null,
+                        "food/response/error_missing_protein.json"
                 ),
                 Arguments.of("Food calories missing",
-                        new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                null,
-                                TestEntityFactory.DEFAULT_ID),
+                        "food/request/post_food_missing_calories.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST,
-                                ApiResponses.MUST_NOT_BE_NULL_RESPONSE.formatted("calories"))
+                        null,
+                        "food/response/error_missing_calories.json"
                 ),
                 Arguments.of("Food type id and phenylalanine missing",
-                        new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                null),
+                        "food/request/post_food_missing_phe_and_type.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.AT_LEAST_ONE_PRESENT_RESPONSE)
+                        null,
+                        "food/response/error_at_least_one_present.json"
                 ),
                 Arguments.of("Food type not found",
-                        new FoodRequest(TestEntityFactory.DEFAULT_FOOD_NAME,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                null,
-                                UNKNOWN_ID),
+                        "food/request/post_food_unknown_type.json",
                         HttpStatus.NOT_FOUND,
-                        error(HttpStatus.NOT_FOUND, ApiResponses.RESOURCE_NOT_FOUND_RESPONSE)
+                        null,
+                        "food/response/error_not_found.json"
                 )
         );
     }
@@ -517,129 +380,69 @@ class FoodControllerIT extends BaseIntegrationTest {
         return Stream.of(
                 Arguments.of("Successful update",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, UPDATE_FOOD_TYPE_ID),
+                        "food/request/put_food.json",
                         HttpStatus.OK,
-                        foodResponse(TestEntityFactory.DEFAULT_ID,
-                                UPDATE_NAME,
-                                UPDATE_BIGDECIMAL,
-                                UPDATE_BIGDECIMAL,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                        "food/response/put_food.json"
                 ),
                 Arguments.of("Successful update without food type",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null),
+                        "food/request/put_food_without_type.json",
                         HttpStatus.OK,
-                        new FoodResponse(TestEntityFactory.DEFAULT_ID,
-                                UPDATE_NAME,
-                                UPDATE_BIGDECIMAL,
-                                UPDATE_BIGDECIMAL,
-                                UPDATE_BIGDECIMAL,
-                                null,
-                                null,
-                                true,
-                                false)
+                        "food/response/put_food_without_type.json"
                 ),
                 Arguments.of("Successful update to private food",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, UPDATE_FOOD_TYPE_ID,
-                                true),
+                        "food/request/put_food_private.json",
                         HttpStatus.OK,
-                        new FoodResponse(TestEntityFactory.DEFAULT_ID,
-                                UPDATE_NAME,
-                                UPDATE_BIGDECIMAL,
-                                UPDATE_BIGDECIMAL,
-                                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                                TestEntityFactory.DEFAULT_FOOD_TYPE_NAME,
-                                TestEntityFactory.DEFAULT_INTEGER_VALUE,
-                                true,
-                                true)
+                        "food/response/put_food_private.json"
                 ),
                 Arguments.of("Successful update with macros and ingredient flags",
                         TestEntityFactory.DEFAULT_ID,
-                        FoodRequest.builder()
-                                .name(UPDATE_NAME)
-                                .protein(UPDATE_BIGDECIMAL)
-                                .calories(UPDATE_BIGDECIMAL)
-                                .phenylalanine(UPDATE_BIGDECIMAL)
-                                .fat(BigDecimal.valueOf(3.20))
-                                .saturatedFat(BigDecimal.valueOf(1.10))
-                                .carbohydrates(BigDecimal.valueOf(18.50))
-                                .sugars(BigDecimal.valueOf(5.40))
-                                .fiber(BigDecimal.valueOf(2.10))
-                                .salt(BigDecimal.valueOf(0.40))
-                                .sodium(BigDecimal.valueOf(160.00))
-                                .containsAspartame(true)
-                                .containsGelatin(true)
-                                .build(),
+                        "food/request/put_food_with_macros.json",
                         HttpStatus.OK,
-                        FoodResponse.builder()
-                                .id(TestEntityFactory.DEFAULT_ID)
-                                .name(UPDATE_NAME)
-                                .protein(UPDATE_BIGDECIMAL)
-                                .calories(UPDATE_BIGDECIMAL)
-                                .phenylalanine(UPDATE_BIGDECIMAL)
-                                .fat(BigDecimal.valueOf(3.20))
-                                .saturatedFat(BigDecimal.valueOf(1.10))
-                                .carbohydrates(BigDecimal.valueOf(18.50))
-                                .sugars(BigDecimal.valueOf(5.40))
-                                .fiber(BigDecimal.valueOf(2.10))
-                                .salt(BigDecimal.valueOf(0.40))
-                                .sodium(BigDecimal.valueOf(160.00))
-                                .canEdit(true)
-                                .isPrivate(false)
-                                .containsAspartame(true)
-                                .containsGelatin(true)
-                                .build()
+                        "food/response/put_food_with_macros.json"
                 ),
                 Arguments.of("Negative macro value provided",
                         TestEntityFactory.DEFAULT_ID,
-                        FoodRequest.builder()
-                                .name(UPDATE_NAME)
-                                .protein(UPDATE_BIGDECIMAL)
-                                .calories(UPDATE_BIGDECIMAL)
-                                .fat(BigDecimal.valueOf(-1))
-                                .foodTypeId(UPDATE_FOOD_TYPE_ID)
-                                .build(),
+                        "food/request/put_food_negative_fat.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, "fat: must be greater than or equal to 0")
+                        "food/response/error_negative_fat.json"
                 ),
                 Arguments.of("Food name missing",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(null, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, UPDATE_FOOD_TYPE_ID),
+                        "food/request/put_food_missing_name.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.MUST_NOT_BE_BLANK_RESPONSE.formatted("name"))
+                        "food/response/error_missing_name.json"
                 ),
                 Arguments.of("Food protein missing",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(UPDATE_NAME, null, UPDATE_BIGDECIMAL, null, UPDATE_FOOD_TYPE_ID),
+                        "food/request/put_food_missing_protein.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST,
-                                ApiResponses.MUST_NOT_BE_NULL_RESPONSE.formatted("protein"))
+                        "food/response/error_missing_protein.json"
                 ),
                 Arguments.of("Food calories missing",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, null, null, UPDATE_FOOD_TYPE_ID),
+                        "food/request/put_food_missing_calories.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST,
-                                ApiResponses.MUST_NOT_BE_NULL_RESPONSE.formatted("calories"))
+                        "food/response/error_missing_calories.json"
                 ),
                 Arguments.of("Food type id and phenylalanine missing",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, null),
+                        "food/request/put_food_missing_phe_and_type.json",
                         HttpStatus.BAD_REQUEST,
-                        error(HttpStatus.BAD_REQUEST, ApiResponses.AT_LEAST_ONE_PRESENT_RESPONSE)
+                        "food/response/error_at_least_one_present.json"
                 ),
                 Arguments.of("Food type not found",
                         TestEntityFactory.DEFAULT_ID,
-                        new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, UNKNOWN_ID),
+                        "food/request/put_food_unknown_type.json",
                         HttpStatus.NOT_FOUND,
-                        error(HttpStatus.NOT_FOUND, ApiResponses.RESOURCE_NOT_FOUND_RESPONSE)
+                        "food/response/error_not_found.json"
                 ),
                 Arguments.of("Private food of another user not found",
                         PRIVATE_FOOD_ID,
-                        new FoodRequest(UPDATE_NAME, UPDATE_BIGDECIMAL, UPDATE_BIGDECIMAL, null, UPDATE_FOOD_TYPE_ID),
+                        "food/request/put_food.json",
                         HttpStatus.NOT_FOUND,
-                        error(HttpStatus.NOT_FOUND, ApiResponses.RESOURCE_NOT_FOUND_RESPONSE)
+                        "food/response/error_not_found.json"
                 )
         );
     }
@@ -654,81 +457,14 @@ class FoodControllerIT extends BaseIntegrationTest {
                 Arguments.of("Food not found",
                         UNKNOWN_ID,
                         HttpStatus.NOT_FOUND,
-                        error(HttpStatus.NOT_FOUND, ApiResponses.RESOURCE_NOT_FOUND_RESPONSE)
+                        "food/response/error_not_found.json"
                 ),
                 Arguments.of("Private food of another user not found",
                         PRIVATE_FOOD_ID,
                         HttpStatus.NOT_FOUND,
-                        error(HttpStatus.NOT_FOUND, ApiResponses.RESOURCE_NOT_FOUND_RESPONSE)
+                        "food/response/error_not_found.json"
                 )
         );
-    }
-
-    private static FoodResponse foodResponse(Long id, String name, BigDecimal protein, BigDecimal calories,
-            BigDecimal phenylalanine) {
-        return new FoodResponse(id,
-                name,
-                protein,
-                calories,
-                phenylalanine,
-                TestEntityFactory.DEFAULT_FOOD_TYPE_NAME,
-                TestEntityFactory.DEFAULT_INTEGER_VALUE,
-                true,
-                false);
-    }
-
-    private static FoodResponse foodResponse(Long id, BigDecimal phenylalanine) {
-        return foodResponse(id,
-                TestEntityFactory.DEFAULT_FOOD_NAME,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                phenylalanine);
-    }
-
-    private static FoodResponse appleFoodResponse() {
-        return FoodResponse.builder()
-                .id(2L)
-                .name("apple")
-                .protein(BigDecimal.valueOf(.26))
-                .calories(BigDecimal.valueOf(52))
-                .phenylalanine(BigDecimal.valueOf(2.6))
-                .fat(BigDecimal.valueOf(0.17))
-                .saturatedFat(BigDecimal.valueOf(0.03))
-                .carbohydrates(BigDecimal.valueOf(13.81))
-                .sugars(BigDecimal.valueOf(10.39))
-                .fiber(BigDecimal.valueOf(2.40))
-                .salt(BigDecimal.ZERO)
-                .sodium(BigDecimal.valueOf(1.00))
-                .foodTypeName("testFoodType")
-                .multiplier(10)
-                .canEdit(true)
-                .isPrivate(false)
-                .containsAspartame(true)
-                .containsGelatin(false)
-                .build();
-    }
-
-    private static FoodResponse apple3FoodResponse() {
-        return FoodResponse.builder()
-                .id(4L)
-                .name("apple3")
-                .protein(BigDecimal.valueOf(.26))
-                .calories(BigDecimal.valueOf(52))
-                .phenylalanine(BigDecimal.valueOf(2.6))
-                .fat(BigDecimal.valueOf(5.00))
-                .saturatedFat(BigDecimal.valueOf(1.50))
-                .carbohydrates(BigDecimal.valueOf(60.00))
-                .sugars(BigDecimal.valueOf(30.00))
-                .fiber(BigDecimal.valueOf(4.00))
-                .salt(BigDecimal.valueOf(0.50))
-                .sodium(BigDecimal.valueOf(200.00))
-                .foodTypeName("testFoodType")
-                .multiplier(10)
-                .canEdit(false)
-                .isPrivate(false)
-                .containsAspartame(false)
-                .containsGelatin(true)
-                .build();
     }
 
 }
