@@ -98,7 +98,12 @@ class FoodServiceTests {
     @Test
     void save_shouldReturnsFoodResponse() {
         Long foodTypeId = 1L;
-        FoodRequest request = new FoodRequest("Test Name", BigDecimal.TEN, BigDecimal.TEN, null, 1L);
+        FoodRequest request = FoodRequest.builder()
+                .name("Test Name")
+                .protein(BigDecimal.TEN)
+                .calories(BigDecimal.TEN)
+                .foodTypeId(1L)
+                .build();
         FoodType foodType = TestEntityFactory.foodType();
         foodType.setMultiplier(1);
         foodType.setName("Updated Type Name");
@@ -122,7 +127,7 @@ class FoodServiceTests {
 
     @Test
     void save_shouldThrowExceptionAndSaveNothing_whenFoodTypeNotFound() {
-        FoodRequest request = new FoodRequest(null, null, null, null, 1L);
+        FoodRequest request = FoodRequest.builder().foodTypeId(1L).build();
         when(foodTypeReadService.findByIdOrThrow(request.foodTypeId()))
                 .thenThrow(ResourceNotFoundException.class);
         Assertions.assertThatThrownBy(() -> foodService.save(request))
@@ -132,7 +137,12 @@ class FoodServiceTests {
 
     @Test
     void save_shouldThrowExceptionAndSaveNothing_whenUserNotFound() {
-        FoodRequest request = new FoodRequest("Test", BigDecimal.TEN, BigDecimal.TEN, null, 1L);
+        FoodRequest request = FoodRequest.builder()
+                .name("Test")
+                .protein(BigDecimal.TEN)
+                .calories(BigDecimal.TEN)
+                .foodTypeId(1L)
+                .build();
         when(userService.getCurrentUserReference())
                 .thenThrow(ResourceNotFoundException.class);
         Assertions.assertThatThrownBy(() -> foodService.save(request))
@@ -149,7 +159,12 @@ class FoodServiceTests {
         food.setUser(user);
         String foodName = "New Food Name";
         String typeName = "New Type Name";
-        FoodRequest request = new FoodRequest(foodName, BigDecimal.ONE, BigDecimal.ONE, null, 1L);
+        FoodRequest request = FoodRequest.builder()
+                .name(foodName)
+                .protein(BigDecimal.ONE)
+                .calories(BigDecimal.ONE)
+                .foodTypeId(1L)
+                .build();
         FoodType foodType = TestEntityFactory.foodType();
         foodType.setMultiplier(1);
         foodType.setName(typeName);
@@ -176,7 +191,12 @@ class FoodServiceTests {
         Food food = TestEntityFactory.food(TestEntityFactory.foodType());
         food.setUser(user);
         String foodName = "New Food Name";
-        FoodRequest request = new FoodRequest(foodName, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.TEN, null);
+        FoodRequest request = FoodRequest.builder()
+                .name(foodName)
+                .protein(BigDecimal.ONE)
+                .calories(BigDecimal.ONE)
+                .phenylalanine(BigDecimal.TEN)
+                .build();
         when(foodReadService.findByIdOrThrow(anyLong(), any(UUID.class))).thenReturn(food);
         when(userService.getCurrentUserId()).thenReturn(user.getUserId());
         when(foodRepository.save(any(Food.class))).thenReturn(food);
@@ -199,7 +219,7 @@ class FoodServiceTests {
         when(userService.getCurrentUserId()).thenReturn(TestEntityFactory.DEFAULT_USER_ID);
         when(foodReadService.findByIdOrThrow(foodId, TestEntityFactory.DEFAULT_USER_ID))
                 .thenThrow(ResourceNotFoundException.class);
-        FoodRequest request = new FoodRequest(null, null, null, null, null);
+        FoodRequest request = FoodRequest.builder().build();
         Assertions.assertThatThrownBy(() -> foodService.update(foodId, request))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(foodRepository, never()).save(any());

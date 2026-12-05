@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Bad Request",
+  "details": "Invalid query or sort parameters",
+  "statusCode": 400
+}

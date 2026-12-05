@@ -25,13 +25,4 @@ public record FoodResponse(
         boolean canEdit,
         boolean isPrivate,
         @Schema(description = "Indicates whether the food contains aspartame") boolean containsAspartame,
-        @Schema(description = "Indicates whether the food contains gelatin") boolean containsGelatin) {
-
-    public FoodResponse(Long id, String name, BigDecimal protein, BigDecimal calories,
-            BigDecimal phenylalanine, String foodTypeName, Integer multiplier,
-            boolean canEdit, boolean isPrivate) {
-        this(id, name, protein, calories, phenylalanine, null, null, null, null, null, null, null,
-                foodTypeName, multiplier, canEdit, isPrivate, false, false);
-    }
-
-}
+        @Schema(description = "Indicates whether the food contains gelatin") boolean containsGelatin) {}

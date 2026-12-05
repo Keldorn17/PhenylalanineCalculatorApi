@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "id": 1,
+      "name": "testFood",
+      "protein": 10.0,
+      "calories": 10.0,
+      "phenylalanine": 10.0,
+      "fat": null,
+      "saturatedFat": null,
+      "carbohydrates": null,
+      "sugars": null,
+      "fiber": null,
+      "salt": null,
+      "sodium": null,
+      "foodTypeName": "testFoodType",
+      "multiplier": 10,
+      "canEdit": true,
+      "isPrivate": false,
+      "containsAspartame": false,
+      "containsGelatin": false
+    }
+  ],
+  "page": {
+    "size": 1,
+    "number": 2,
+    "totalElements": 3,
+    "totalPages": 3
+  }
+}

@@ -1,5 +1,7 @@
 package com.keldorn.phenylalaninecalculatorapi;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
 import com.keldorn.phenylalaninecalculatorapi.constant.ApiResponses;
 import com.keldorn.phenylalaninecalculatorapi.dto.error.ErrorResponse;
 import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
@@ -12,7 +14,10 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
@@ -24,9 +29,18 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
+import lombok.extern.slf4j.Slf4j;
+
+import org.apache.commons.io.IOUtils;
 import org.assertj.core.api.Assertions;
+import org.json.JSONException;
+import org.skyscreamer.jsonassert.JSONAssert;
+import org.skyscreamer.jsonassert.JSONCompareMode;
+import org.skyscreamer.jsonassert.comparator.DefaultComparator;
+import org.skyscreamer.jsonassert.comparator.JSONComparator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,18 +57,25 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.mysql.MySQLContainer;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+@Slf4j
 @AutoConfigureRestTestClient
 @Import(BaseIntegrationTest.TestSecurityConfig.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class BaseIntegrationTest extends RestTestUtils {
 
     private static final KeyPair RSA_KEY_PAIR = generateRsaKeyPair();
+    private static final String JSON_ASSERT_MESSAGE = "Expected response: |%s|\nActual response: |%s|";
 
     @Autowired
     protected RestTestClient restTestClient;
 
     @MockitoBean
     protected KeycloakAdminClient keycloakAdminClient;
+
+    private final JsonMapper prettyPrinter = new JsonMapper();
 
     static final MySQLContainer mysql = new MySQLContainer("mysql:9.6.0")
             .withDatabaseName("phenylalanine")
@@ -91,6 +112,26 @@ public abstract class BaseIntegrationTest extends RestTestUtils {
         registry.add("spring.liquibase.enabled", () -> "true");
     }
 
+    protected static String loadText(String filePath) {
+        try {
+            InputStream stream = Objects.requireNonNull(BaseIntegrationTest.class.getResourceAsStream(filePath));
+            return IOUtils.toString(stream, StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            log.error("Failed to load text from {}", filePath, ex);
+            throw new RuntimeException("Failed to load text from " + filePath, ex);
+        }
+    }
+
+    private static KeyPair generateRsaKeyPair() {
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            return generator.generateKeyPair();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Failed to generate RSA key pair for tests", e);
+        }
+    }
+
     protected String getAccessToken() {
         return createAccessToken(TestEntityFactory.DEFAULT_USER_ID,
                 TestEntityFactory.DEFAULT_USERNAME,
@@ -121,16 +162,6 @@ public abstract class BaseIntegrationTest extends RestTestUtils {
         return signedJWT.serialize();
     }
 
-    private static KeyPair generateRsaKeyPair() {
-        try {
-            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-            generator.initialize(2048);
-            return generator.generateKeyPair();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Failed to generate RSA key pair for tests", e);
-        }
-    }
-
     protected static ErrorResponse error(HttpStatus status, String details) {
         return new ErrorResponse(
                 ApiResponses.CLIENT_ERROR,
@@ -150,6 +181,32 @@ public abstract class BaseIntegrationTest extends RestTestUtils {
                             .withComparatorForType(Comparator.nullsFirst(ChronoZonedDateTime::compareTo),
                                     ZonedDateTime.class)
                             .isEqualTo(expected));
+        }
+    }
+
+    protected void assertJson(String expectedJsonPath, String actualJson) {
+        assertJson(expectedJsonPath, actualJson, new DefaultComparator(JSONCompareMode.STRICT));
+    }
+
+    protected void assertJson(String expectedJsonPath, String actualJson, JSONComparator comparator) {
+        if (expectedJsonPath != null) {
+            String expectedJson = loadText(expectedJsonPath);
+            try {
+                String message =
+                        JSON_ASSERT_MESSAGE.formatted(prettyPrintJson(expectedJson), prettyPrintJson(actualJson));
+                JSONAssert.assertEquals(message, expectedJson, actualJson, comparator);
+            } catch (JSONException exception) {
+                fail("Invalid response", exception);
+            }
+        }
+    }
+
+    private String prettyPrintJson(String json) {
+        try {
+            Object jsonObject = prettyPrinter.readValue(json, Object.class);
+            return prettyPrinter.writerWithDefaultPrettyPrinter().writeValueAsString(jsonObject);
+        } catch (JacksonException _) {
+            return json;
         }
     }
 

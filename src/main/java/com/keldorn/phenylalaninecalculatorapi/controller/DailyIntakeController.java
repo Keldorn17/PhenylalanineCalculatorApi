@@ -38,6 +38,7 @@ public class DailyIntakeController {
 
     @Operation(
             summary = "Retrieves a daily intake entry by date",
+            description = "Returns daily phenylalanine intake, daily limit, additional nutrient totals, and PKU ingredient warnings",
             responses = {
                     @ApiResponse(
                             responseCode = SwaggerResponseCodes.OK,

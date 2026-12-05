@@ -30,18 +30,4 @@ public record FoodRequest(
         @Nullable @PositiveOrZero Long foodTypeId,
         @Nullable Boolean isPrivate,
         @Nullable @Schema(description = "Indicates whether the food contains aspartame") Boolean containsAspartame,
-        @Nullable @Schema(description = "Indicates whether the food contains gelatin") Boolean containsGelatin) {
-
-    public FoodRequest(String name, BigDecimal protein, BigDecimal calories, BigDecimal phenylalanine,
-            Long foodTypeId) {
-        this(name, protein, calories, phenylalanine, null, null, null, null, null, null, null,
-                foodTypeId, false, false, false);
-    }
-
-    public FoodRequest(String name, BigDecimal protein, BigDecimal calories, BigDecimal phenylalanine,
-            Long foodTypeId, Boolean isPrivate) {
-        this(name, protein, calories, phenylalanine, null, null, null, null, null, null, null,
-                foodTypeId, isPrivate, false, false);
-    }
-
-}
+        @Nullable @Schema(description = "Indicates whether the food contains gelatin") Boolean containsGelatin) {}

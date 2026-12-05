@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "id": 2,
+      "name": "apple",
+      "protein": 0.26,
+      "calories": 52.0,
+      "phenylalanine": 2.6,
+      "fat": 0.17,
+      "saturatedFat": 0.03,
+      "carbohydrates": 13.81,
+      "sugars": 10.39,
+      "fiber": 2.4,
+      "salt": 0.0,
+      "sodium": 1.0,
+      "foodTypeName": "testFoodType",
+      "multiplier": 10,
+      "canEdit": true,
+      "isPrivate": false,
+      "containsAspartame": true,
+      "containsGelatin": false
+    }
+  ],
+  "page": {
+    "size": 20,
+    "number": 0,
+    "totalElements": 1,
+    "totalPages": 1
+  }
+}

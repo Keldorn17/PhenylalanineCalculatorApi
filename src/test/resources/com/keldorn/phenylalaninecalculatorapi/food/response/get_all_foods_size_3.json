@@ -1,0 +1,70 @@
+{
+  "content": [
+    {
+      "id": 2,
+      "name": "apple",
+      "protein": 0.26,
+      "calories": 52.0,
+      "phenylalanine": 2.6,
+      "fat": 0.17,
+      "saturatedFat": 0.03,
+      "carbohydrates": 13.81,
+      "sugars": 10.39,
+      "fiber": 2.4,
+      "salt": 0.0,
+      "sodium": 1.0,
+      "foodTypeName": "testFoodType",
+      "multiplier": 10,
+      "canEdit": true,
+      "isPrivate": false,
+      "containsAspartame": true,
+      "containsGelatin": false
+    },
+    {
+      "id": 4,
+      "name": "apple3",
+      "protein": 0.26,
+      "calories": 52.0,
+      "phenylalanine": 2.6,
+      "fat": 5.0,
+      "saturatedFat": 1.5,
+      "carbohydrates": 60.0,
+      "sugars": 30.0,
+      "fiber": 4.0,
+      "salt": 0.5,
+      "sodium": 200.0,
+      "foodTypeName": "testFoodType",
+      "multiplier": 10,
+      "canEdit": false,
+      "isPrivate": false,
+      "containsAspartame": false,
+      "containsGelatin": true
+    },
+    {
+      "id": 1,
+      "name": "testFood",
+      "protein": 10.0,
+      "calories": 10.0,
+      "phenylalanine": 10.0,
+      "fat": null,
+      "saturatedFat": null,
+      "carbohydrates": null,
+      "sugars": null,
+      "fiber": null,
+      "salt": null,
+      "sodium": null,
+      "foodTypeName": "testFoodType",
+      "multiplier": 10,
+      "canEdit": true,
+      "isPrivate": false,
+      "containsAspartame": false,
+      "containsGelatin": false
+    }
+  ],
+  "page": {
+    "size": 3,
+    "number": 0,
+    "totalElements": 3,
+    "totalPages": 1
+  }
+}

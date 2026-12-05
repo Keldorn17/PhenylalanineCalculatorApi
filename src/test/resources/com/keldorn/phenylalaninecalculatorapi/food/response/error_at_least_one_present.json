@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Bad Request",
+  "details": "foodRequest: Either phenylalanine or foodTypeId must be provided",
+  "statusCode": 400
+}

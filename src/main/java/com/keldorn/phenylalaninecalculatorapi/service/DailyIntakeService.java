@@ -1,7 +1,9 @@
 package com.keldorn.phenylalaninecalculatorapi.service;
 
 import com.keldorn.phenylalaninecalculatorapi.dto.dailyintake.DailyIntakeResponse;
+import com.keldorn.phenylalaninecalculatorapi.mapper.DailyIntakeMapper;
 import com.keldorn.phenylalaninecalculatorapi.repository.FoodConsumptionRepository;
+import com.keldorn.phenylalaninecalculatorapi.repository.projection.DailyIntakeProjection;
 import com.keldorn.phenylalaninecalculatorapi.utils.TimezoneHelper;
 
 import java.math.BigDecimal;
@@ -35,10 +37,10 @@ public class DailyIntakeService {
         ZoneId zoneId = TimezoneHelper.resolveZoneId(timezone, date.getZone());
         ZonedDateTime startOfDay = localDate.atStartOfDay(zoneId);
         ZonedDateTime endOfDay = localDate.plusDays(1).atStartOfDay(zoneId);
-        BigDecimal consumedPhenylalanine =
+        DailyIntakeProjection intake =
                 foodConsumptionRepository.calculateDailyIntake(userId, startOfDay, endOfDay);
         BigDecimal currentUserDailyLimit = userService.getCurrentUserDailyLimit();
-        return new DailyIntakeResponse(localDate, consumedPhenylalanine, currentUserDailyLimit);
+        return DailyIntakeMapper.INSTANCE.toModel(localDate, intake, currentUserDailyLimit);
     }
 
     @Transactional(readOnly = true)

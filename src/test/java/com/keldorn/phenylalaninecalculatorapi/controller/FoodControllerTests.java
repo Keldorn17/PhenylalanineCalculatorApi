@@ -92,13 +92,12 @@ class FoodControllerTests {
 
     @Test
     void postFood_shouldReturn201() {
-        FoodRequest request = new FoodRequest(
-                TestEntityFactory.DEFAULT_FOOD_NAME,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null,
-                TestEntityFactory.DEFAULT_ID
-        );
+        FoodRequest request = FoodRequest.builder()
+                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                .build();
         FoodResponse expectedResponse = TestEntityFactory.foodResponse();
         when(foodService.save(request)).thenReturn(expectedResponse);
         FoodResponse response = restTestClient.post()
@@ -114,13 +113,11 @@ class FoodControllerTests {
 
     @Test
     void postFood_shouldReturn400_whenMissingRequiredInputIsPresent() {
-        FoodRequest request = new FoodRequest(
-                TestEntityFactory.DEFAULT_FOOD_NAME,
-                null,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null,
-                TestEntityFactory.DEFAULT_ID
-        );
+        FoodRequest request = FoodRequest.builder()
+                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                .build();
         restTestClient.post()
                 .uri(ApiRoutes.FOOD_PATH)
                 .body(request)
@@ -130,13 +127,12 @@ class FoodControllerTests {
 
     @Test
     void postFood_shouldReturn404_whenResourceNotFound() {
-        FoodRequest request = new FoodRequest(
-                TestEntityFactory.DEFAULT_FOOD_NAME,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null,
-                TestEntityFactory.DEFAULT_ID
-        );
+        FoodRequest request = FoodRequest.builder()
+                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                .build();
         when(foodService.save(request)).thenThrow(ResourceNotFoundException.class);
         restTestClient.post()
                 .uri(ApiRoutes.FOOD_PATH)
@@ -148,13 +144,12 @@ class FoodControllerTests {
     @Test
     void putFood_shouldReturn200() {
         Long id = TestEntityFactory.DEFAULT_ID;
-        FoodRequest request = new FoodRequest(
-                TestEntityFactory.DEFAULT_FOOD_NAME,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null,
-                TestEntityFactory.DEFAULT_ID
-        );
+        FoodRequest request = FoodRequest.builder()
+                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                .build();
         FoodResponse expectedResponse = TestEntityFactory.foodResponse();
         when(foodService.update(id, request)).thenReturn(expectedResponse);
         FoodResponse response = restTestClient.put()
@@ -175,13 +170,11 @@ class FoodControllerTests {
     @Test
     void putFood_shouldReturn400_whenMissingRequiredInputIsPresent() {
         Long id = TestEntityFactory.DEFAULT_ID;
-        FoodRequest request = new FoodRequest(
-                TestEntityFactory.DEFAULT_FOOD_NAME,
-                null,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null,
-                TestEntityFactory.DEFAULT_ID
-        );
+        FoodRequest request = FoodRequest.builder()
+                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                .build();
         restTestClient.put()
                 .uri(uriBuilder -> uriBuilder
                         .path(ApiRoutes.FOOD_PATH)
@@ -196,13 +189,12 @@ class FoodControllerTests {
     @Test
     void putFood_shouldReturn404_whenResourceNotFound() {
         Long id = TestEntityFactory.DEFAULT_ID;
-        FoodRequest request = new FoodRequest(
-                TestEntityFactory.DEFAULT_FOOD_NAME,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE,
-                null,
-                TestEntityFactory.DEFAULT_ID
-        );
+        FoodRequest request = FoodRequest.builder()
+                .name(TestEntityFactory.DEFAULT_FOOD_NAME)
+                .protein(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .calories(TestEntityFactory.DEFAULT_BIG_DECIMAL_VALUE)
+                .foodTypeId(TestEntityFactory.DEFAULT_ID)
+                .build();
         when(foodService.update(id, request)).thenThrow(ResourceNotFoundException.class);
         restTestClient.put()
                 .uri(uriBuilder -> uriBuilder

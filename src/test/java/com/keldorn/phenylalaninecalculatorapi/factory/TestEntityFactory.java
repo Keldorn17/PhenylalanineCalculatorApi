@@ -83,17 +83,17 @@ public class TestEntityFactory {
     }
 
     public static FoodResponse foodResponse() {
-        return new FoodResponse(
-                DEFAULT_ID,
-                DEFAULT_FOOD_NAME,
-                DEFAULT_BIG_DECIMAL_VALUE,
-                DEFAULT_BIG_DECIMAL_VALUE,
-                DEFAULT_BIG_DECIMAL_VALUE,
-                DEFAULT_FOOD_TYPE_NAME,
-                DEFAULT_INTEGER_VALUE,
-                true,
-                false
-        );
+        return FoodResponse.builder()
+                .id(DEFAULT_ID)
+                .name(DEFAULT_FOOD_NAME)
+                .protein(DEFAULT_BIG_DECIMAL_VALUE)
+                .calories(DEFAULT_BIG_DECIMAL_VALUE)
+                .phenylalanine(DEFAULT_BIG_DECIMAL_VALUE)
+                .foodTypeName(DEFAULT_FOOD_TYPE_NAME)
+                .multiplier(DEFAULT_INTEGER_VALUE)
+                .canEdit(true)
+                .isPrivate(false)
+                .build();
     }
 
     public static UserResponse userResponse() {

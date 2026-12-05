@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 
 import com.keldorn.phenylalaninecalculatorapi.constant.ApiRoutes;
+import com.keldorn.phenylalaninecalculatorapi.dto.dailyintake.DailyIngredientWarnings;
 import com.keldorn.phenylalaninecalculatorapi.dto.dailyintake.DailyIntakeResponse;
+import com.keldorn.phenylalaninecalculatorapi.dto.dailyintake.DailyNutritionSummary;
 import com.keldorn.phenylalaninecalculatorapi.exception.ResourceNotFoundException;
 import com.keldorn.phenylalaninecalculatorapi.factory.TestEntityFactory;
 import com.keldorn.phenylalaninecalculatorapi.service.DailyIntakeService;
@@ -36,7 +38,20 @@ class DailyIntakeControllerTests {
 
     @Test
     void getDailyIntake_shouldReturn200AndDailyIntake() {
-        DailyIntakeResponse expectedResponse = new DailyIntakeResponse(TestEntityFactory.TEST_DATE, BigDecimal.TEN, null);
+        DailyNutritionSummary nutrition = DailyNutritionSummary.builder()
+                .calories(new BigDecimal("150.00"))
+                .protein(new BigDecimal("5.50"))
+                .fat(new BigDecimal("3.25"))
+                .saturatedFat(new BigDecimal("1.00"))
+                .carbohydrates(new BigDecimal("25.00"))
+                .sugars(new BigDecimal("12.00"))
+                .fiber(new BigDecimal("4.00"))
+                .salt(new BigDecimal("0.30"))
+                .sodium(new BigDecimal("120.00"))
+                .build();
+        DailyIngredientWarnings warnings = new DailyIngredientWarnings(true, 1L, false, 0L);
+        DailyIntakeResponse expectedResponse = new DailyIntakeResponse(
+                TestEntityFactory.TEST_DATE, BigDecimal.TEN, BigDecimal.valueOf(400), nutrition, warnings);
         when(dailyIntakeService.findByDate(any(ZonedDateTime.class), isNull())).thenReturn(expectedResponse);
         DailyIntakeResponse response = restTestClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -52,12 +67,20 @@ class DailyIntakeControllerTests {
         Assertions.assertThat(response.date()).isEqualTo(expectedResponse.date());
         Assertions.assertThat(response.consumedPhenylalanine()).isEqualByComparingTo(
                 expectedResponse.consumedPhenylalanine());
+        Assertions.assertThat(response.dailyLimit()).isEqualByComparingTo(expectedResponse.dailyLimit());
+        Assertions.assertThat(response.nutrition()).isEqualTo(nutrition);
+        Assertions.assertThat(response.warnings()).isEqualTo(warnings);
     }
 
     @Test
     void getDailyIntake_shouldForwardTimezoneQueryParam() {
         String timezone = "Europe/Budapest";
-        DailyIntakeResponse expectedResponse = new DailyIntakeResponse(TestEntityFactory.TEST_DATE, BigDecimal.TEN, null);
+        DailyIntakeResponse expectedResponse = DailyIntakeResponse.builder()
+                .date(TestEntityFactory.TEST_DATE)
+                .consumedPhenylalanine(BigDecimal.TEN)
+                .nutrition(DailyNutritionSummary.empty())
+                .warnings(DailyIngredientWarnings.none())
+                .build();
         when(dailyIntakeService.findByDate(any(ZonedDateTime.class), eq(timezone))).thenReturn(expectedResponse);
         DailyIntakeResponse response = restTestClient.get()
                 .uri(uriBuilder -> uriBuilder

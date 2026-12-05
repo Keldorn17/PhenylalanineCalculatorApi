@@ -1,0 +1,7 @@
+{
+  "name": "testFood",
+  "protein": 10,
+  "calories": 10,
+  "fat": -1,
+  "foodTypeId": 1
+}

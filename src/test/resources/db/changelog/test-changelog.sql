@@ -37,3 +37,9 @@ VALUES ('apple4', .26, 52, '22222222-2222-2222-2222-222222222222', 1, 2.60, fals
 -- Loads food consumption
 INSERT INTO food_consumption (amount, phenylalanine_amount, consumed_at, food_id, user_id)
 VALUES (10, 10, '2026-01-01T00:00', 1, '11111111-1111-1111-1111-111111111111');
+INSERT INTO food_consumption (amount, phenylalanine_amount, consumed_at, food_id, user_id)
+VALUES (150, 3.9000, '2026-02-15T10:00:00', 2, '11111111-1111-1111-1111-111111111111');
+INSERT INTO food_consumption (amount, phenylalanine_amount, consumed_at, food_id, user_id)
+VALUES (50, 1.3000, '2026-02-15T14:00:00', 4, '11111111-1111-1111-1111-111111111111');
+INSERT INTO food_consumption (amount, phenylalanine_amount, consumed_at, food_id, user_id)
+VALUES (100, 10.0000, '2026-02-15T18:00:00', 1, '11111111-1111-1111-1111-111111111111');

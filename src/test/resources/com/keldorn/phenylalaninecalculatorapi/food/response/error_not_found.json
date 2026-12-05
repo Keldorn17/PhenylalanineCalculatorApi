@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Not Found",
+  "details": "The requested resource could not be found.",
+  "statusCode": 404
+}

@@ -1,0 +1,6 @@
+{
+  "type": "Client Error",
+  "title": "Bad Request",
+  "details": "protein: must not be null",
+  "statusCode": 400
+}
