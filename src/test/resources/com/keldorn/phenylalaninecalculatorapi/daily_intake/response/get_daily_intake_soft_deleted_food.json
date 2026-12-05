@@ -1,0 +1,22 @@
+{
+  "date": "2026-03-10",
+  "consumedPhenylalanine": 2.6000,
+  "dailyLimit": 400.00,
+  "nutrition": {
+    "calories": 52.00,
+    "protein": 0.26,
+    "fat": 0.00,
+    "saturatedFat": 0.00,
+    "carbohydrates": 0.00,
+    "sugars": 0.00,
+    "fiber": 0.00,
+    "salt": 0.00,
+    "sodium": 0.00
+  },
+  "warnings": {
+    "containsAspartame": false,
+    "aspartameEntryCount": 0,
+    "containsGelatin": false,
+    "gelatinEntryCount": 0
+  }
+}

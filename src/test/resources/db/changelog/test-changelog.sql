@@ -43,3 +43,5 @@ INSERT INTO food_consumption (amount, phenylalanine_amount, consumed_at, food_id
 VALUES (50, 1.3000, '2026-02-15T14:00:00', 4, '11111111-1111-1111-1111-111111111111');
 INSERT INTO food_consumption (amount, phenylalanine_amount, consumed_at, food_id, user_id)
 VALUES (100, 10.0000, '2026-02-15T18:00:00', 1, '11111111-1111-1111-1111-111111111111');
+INSERT INTO food_consumption (amount, phenylalanine_amount, consumed_at, food_id, user_id)
+VALUES (100, 2.6000, '2026-03-10T12:00:00', 3, '11111111-1111-1111-1111-111111111111');

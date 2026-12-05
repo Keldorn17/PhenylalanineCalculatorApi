@@ -17,6 +17,7 @@ class DailyIntakeControllerIT extends BaseIntegrationTest {
 
     private static final LocalDate REGISTERED_DATE = LocalDate.of(2026, Month.JANUARY, 1);
     private static final LocalDate MULTI_ENTRY_DATE = LocalDate.of(2026, Month.FEBRUARY, 15);
+    private static final LocalDate SOFT_DELETED_FOOD_DATE = LocalDate.of(2026, Month.MARCH, 10);
     private static final LocalDate UNREGISTERED_DATE = LocalDate.of(2026, Month.APRIL, 3);
     private static final String MALFORMED_DATE = "malformed date";
 
@@ -65,6 +66,11 @@ class DailyIntakeControllerIT extends BaseIntegrationTest {
                         MULTI_ENTRY_DATE.toString(),
                         HttpStatus.OK,
                         "daily_intake/response/get_daily_intake_with_macros_and_warnings.json"
+                ),
+                Arguments.of("Successful daily intake retrieval including soft-deleted food",
+                        SOFT_DELETED_FOOD_DATE.toString(),
+                        HttpStatus.OK,
+                        "daily_intake/response/get_daily_intake_soft_deleted_food.json"
                 ),
                 Arguments.of("Not found for specified day",
                         UNREGISTERED_DATE.toString(),
